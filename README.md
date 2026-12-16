@@ -48,6 +48,23 @@ npm test            # vitest run (suíte portada + golden payloads)
 npm run build       # gera dist/ com os 4 entrypoints
 ```
 
-## Release
+## Política de releases
 
-Publique somente via tag aprovada (`vX.Y.Z`) — o workflow `release.yml` roda `npm ci`, build e `npm publish` no GitHub Packages. Nada é publicado automaticamente sem aprovação (ver `AGENTS.md`).
+Semver **estrito** sobre o que o contrato expõe (schemas, enums, helpers e contratos de API):
+
+| Bump | Quando |
+|---|---|
+| **patch** (`1.0.x`) | correção compatível — bug em schema/helper sem mudar a forma dos dados aceitos |
+| **minor** (`1.x.0`) | adição compatível — novo enum, schema, campo opcional, helper ou entrypoint |
+| **major** (`x.0.0`) | **breaking** — campo obrigatório novo, remoção/renomeação, validação mais estrita que rejeite payload válido hoje, bump do pin de `zod` |
+
+Regras:
+
+- **Breaking = major**, e exige ADR novo em `estudemarxismo/cms` (`docs/adr/`) mais plano de migração para os **dois** consumidores (CMS e site). Nunca editar ADR aprovado.
+- **Tag = release.** Versão publicada é a tag anotada `vX.Y.Z` em `main`, com `version` do `package.json` igual à tag. Publicar somente com aprovação explícita do dono (ver `AGENTS.md`).
+- **Imutável.** Versão publicada não se sobrescreve; correção é sempre uma versão nova.
+- **Notas automáticas do GitHub.** Ao criar a Release a partir da tag, as notas são geradas automaticamente (`--generate-notes` é o comportamento padrão de `gh release create` por tag) — comportamento **a confirmar na próxima release**: hoje `v1.0.0`/`v1.0.1` existem como tags anotadas, mas o workflow publica apenas o pacote e ainda não há Release object com notas no GitHub.
+- **`CHANGELOG.md` no mesmo commit da versão**, promovendo a entrada de `[Unreleased]` para `[X.Y.Z]` com a data real.
+- Gates antes de qualquer entrega: `npm ci` → `typecheck` → `test` → `build` → `npm pack --dry-run` (o tarball contém apenas `dist/`, `package.json`, `README.md`, `CHANGELOG.md`).
+
+O histórico de mudanças fica no [`CHANGELOG.md`](./CHANGELOG.md).

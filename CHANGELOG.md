@@ -1,10 +1,23 @@
 # Changelog
 
 Todas as mudanças relevantes deste pacote são documentadas aqui.
-O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
-[Semantic Versioning](https://semver.org/lang/pt-BR/).
 
-## [1.0.1] — 2026-12-16
+O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o
+versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/) (semver
+estrito — ver a seção *Política de releases* no `README.md`).
+
+Cada entrada corresponde a uma tag anotada `vX.Y.Z` publicada em
+`estudemarxismo/schemas`; as datas são as datas dos commits/tags no git.
+
+## [Unreleased]
+
+### Changed
+
+- `README.md`: exemplo de instalação passa a apontar para `@estudemarxismo/shared@1.0.1`
+  e o pacote documenta a política de releases (semver estrito, tag = release, notas
+  automáticas e CHANGELOG no mesmo commit da versão). Refs `estudemarxismo/cms#58`.
+
+## [1.0.1] - 2026-12-16
 
 ### Fixed
 
@@ -12,28 +25,51 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
   caminho de conteúdo (`pt-br/`, `en/`, `es/`, `en-us/`, `es-419/`, `ZH-HANS/`…), e não
   apenas `pt-br/`. Antes, slugs de idiomas futuros (ex.: `es/mais-valia.mdx`) permaneciam
   com o prefixo. Correção compatível (patch); refs `estudemarxismo/cms#58`.
+- Cobertura de teste dedicada em `tests/content-schemas.test.ts` para prefixos de locale
+  multi-idioma (incluindo caixa alta como `ZH-HANS/`).
 
-## [1.0.0] — 2026-12-16
+### Added
+
+- `AGENTS.md` (docs de repositório, empacotados na versão): guardrails de fonte única,
+  semver estrito, aprovação antes de publicar, gates obrigatórios, política de segredos e
+  regras de compatibilidade para os dois consumidores.
+
+## [1.0.0] - 2026-12-16
 
 ### Added
 
 - Extração inicial do `@estudemarxismo/shared` para o repositório `estudemarxismo/schemas`
-  (ADR *"Extração de `@estudemarxismo/shared`"*, `estudemarxismo/cms`).
-- Módulos por domínio com subpath exports:
-  - `content-schemas.ts` — contratos de conteúdo unificados (CMS `site-schemas.ts` × site
-    `content-schemas.ts`): `CATEGORIAS_PRINCIPAIS`, `NIVEIS_LEITURA`, `PERFIS_TRILHA`,
-    `LICENCAS`, `STATUS_CONTEUDO`, `IDIOMAS`, os 5 schemas de coleção, proveniência e helpers.
-  - `roles.ts` — `USER_ROLES`, `ROLE_PERMISSIONS`, status editoriais, alvos de rascunho e
-    `getAvailableDraftActions`.
-  - `api-contracts.ts` — `DraftSchema`, `UserSchema`, inputs de API, catálogos, templates e páginas.
-  - `media.ts` — `MEDIA_KINDS`, limites, detecção de mídia e embeds externos allowlisted.
-- Build `tsc` (NodeNext/ES2023, `strict`, `declaration`), suíte de testes (vitest) portada do CMS
-  e `golden-payloads.test.ts` como smoke de contrato.
+  (ADR *"Extração de `@estudemarxismo/shared`"*, `estudemarxismo/cms`; commit `e4638f8`,
+  `closes estudemarxismo/cms#61`).
+- **4 entrypoints** por domínio, com subpath exports no `package.json`:
+  - `@estudemarxismo/shared` (`.` → `src/index.ts`) — reexport de tudo;
+  - `@estudemarxismo/shared/content` (`content-schemas.ts`) — contratos de conteúdo
+    unificados (CMS `site-schemas.ts` × site `content-schemas.ts`):
+    `CATEGORIAS_PRINCIPAIS`, `NIVEIS_LEITURA`, `PERFIS_TRILHA`, `LICENCAS`,
+    `STATUS_CONTEUDO`, `IDIOMAS`, os 5 schemas de coleção, proveniência e helpers;
+  - `@estudemarxismo/shared/roles` (`roles.ts`) — `USER_ROLES`, `ROLE_PERMISSIONS`,
+    status editoriais, alvos de rascunho e `getAvailableDraftActions`;
+  - `@estudemarxismo/shared/media` (`media.ts`) — `MEDIA_KINDS`, limites, detecção de
+    mídia e embeds externos allowlisted.
+  - `api-contracts.ts` — `DraftSchema`, `UserSchema`, inputs de API, catálogos, templates
+    e páginas (entra no entrypoint raiz).
+- Build `tsc` (NodeNext/ES2023, `strict`, `declaration`) e `engines` Node `^24.11.0 || ^26.0.0`.
+- Suíte de testes (vitest) portada do CMS — `content-schemas.test.ts`,
+  `contracts.test.ts`, `media.test.ts` — mais `golden-payloads.test.ts` (fixtures de
+  payload real) como smoke de contrato.
+- CI (`ci.yml`: `npm ci` → `typecheck` → `test` → `build` em push para `main` e PRs) e
+  release (`release.yml`: `npm ci` → `build` → `npm publish` no GitHub Packages disparado
+  por tag `v*`).
 
 ### Notes
 
-- **zod 4.6.7** (peer dependency, pin exato). O CMS migrou para a mesma versão antes desta extração.
+- **zod 4.6.7** como `peerDependency` com pin exato — instância única garantida no
+  consumidor. O CMS migrou para a mesma versão antes desta extração.
 - Reconciliado o lado **mais estrito** onde CMS e site divergiam; em especial
   `authorRefSchema.nome` agora aplica `.trim()` (o site alinhará no PR seguinte).
 - Apresentação (`CATEGORY_META`/`classifyHistoricalPeriod` do site) permanece **local no site**,
   fora do contrato de dados.
+
+[Unreleased]: https://github.com/estudemarxismo/schemas/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/estudemarxismo/schemas/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/estudemarxismo/schemas/releases/tag/v1.0.0
