@@ -1,6 +1,6 @@
 {
   "name": "@estudemarxismo/shared",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": false,
   "type": "module",
   "description": "Contratos compartilhados do Estude Marxismo (Atlas Dialético): schemas zod de conteúdo, roles/RBAC e contratos de API/mídia, consumidos pelo CMS e pelo site.",

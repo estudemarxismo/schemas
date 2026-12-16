@@ -8,6 +8,7 @@ import {
   WEBMASTER_AREAS,
   authorRefSchema,
   formatAuthorsList,
+  normalizeContentSlug,
   parseAuthorsFromPayload,
   resolveContentRelativePath,
   validateSiteContentPayload,
@@ -180,5 +181,33 @@ describe('@estudemarxismo/shared — contratos base e schemas de conteúdo', () 
   it('rejeita nome de autor com menos de 2 caracteres após trim', () => {
     const result = authorRefSchema.safeParse({ nome: '  A  ', slug: 'a' });
     expect(result.success).toBe(false);
+  });
+});
+
+describe('normalizeContentSlug — remove QUALQUER prefixo de locale (Issue #58)', () => {
+  it('remove os 3 idiomas suportados (pt-br, es, en)', () => {
+    expect(normalizeContentSlug('pt-br/mais-valia.mdx')).toBe('mais-valia');
+    expect(normalizeContentSlug('es/vida-de-marx.mdx')).toBe('vida-de-marx');
+    expect(normalizeContentSlug('en/o-capital.mdx')).toBe('o-capital');
+  });
+
+  it('remove prefixos de locale futuros (subtags/regiões)', () => {
+    expect(normalizeContentSlug('en-us/state-and-revolution.mdx')).toBe('state-and-revolution');
+    expect(normalizeContentSlug('es-419/dossie.json')).toBe('dossie');
+    expect(normalizeContentSlug('fr/introduction.mdx')).toBe('introduction');
+    expect(normalizeContentSlug('ZH-HANS/mao.mdx')).toBe('mao');
+  });
+
+  it('remove extensão e normaliza separadores Windows sem tocar no slug', () => {
+    expect(normalizeContentSlug('pt-br\\mais-valia.mdx')).toBe('mais-valia');
+    expect(normalizeContentSlug('glossario/mais-valia.mdx')).toBe('glossario/mais-valia');
+    expect(normalizeContentSlug('o-capital')).toBe('o-capital');
+  });
+
+  it('não remove um segmento que parece slug (não é um locale de 2 letras)', () => {
+    expect(normalizeContentSlug('abc/def.mdx')).toBe('abc/def');
+    expect(normalizeContentSlug('materialismo-historico/o-capital.mdx')).toBe(
+      'materialismo-historico/o-capital',
+    );
   });
 });

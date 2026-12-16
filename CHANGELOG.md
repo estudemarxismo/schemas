@@ -4,6 +4,15 @@ Todas as mudanças relevantes deste pacote são documentadas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.0.1] — 2026-12-16
+
+### Fixed
+
+- `normalizeContentSlug` agora remove **qualquer** prefixo de locale BCP-47 no início do
+  caminho de conteúdo (`pt-br/`, `en/`, `es/`, `en-us/`, `es-419/`, `ZH-HANS/`…), e não
+  apenas `pt-br/`. Antes, slugs de idiomas futuros (ex.: `es/mais-valia.mdx`) permaneciam
+  com o prefixo. Correção compatível (patch); refs `estudemarxismo/cms#58`.
+
 ## [1.0.0] — 2026-12-16
 
 ### Added

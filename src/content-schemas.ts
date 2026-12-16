@@ -48,9 +48,16 @@ export function isMiaSource(sourceName: string): boolean {
   return /marxists|\bmia\b/i.test(sourceName);
 }
 
+/**
+ * Prefixo de idioma/locale no início de um caminho de conteúdo (ex.: `pt-br/`,
+ * `en/`, `es/`, `en-us/`, `es-419/`). Cobre QUALQUER locale BCP-47 de 2 letras
+ * (com subtag opcional) — não apenas `pt-br/` — para já acomodar futuros idiomas.
+ */
+const LOCALE_PREFIX_PATTERN = /^[a-z]{2}(?:-[a-z0-9]{2,8})*\//i;
+
 export function normalizeContentSlug(entryPath: string): string {
   const normalized = entryPath.replace(/\\/g, '/').replace(/\.(mdx|md|json|yaml|yml)$/i, '');
-  return normalized.replace(/^pt-br\//i, '');
+  return normalized.replace(LOCALE_PREFIX_PATTERN, '');
 }
 
 const slugString = z
