@@ -11,11 +11,26 @@ Cada entrada corresponde a uma tag anotada `vX.Y.Z` publicada em
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-17
+
+### Added
+
+- **`PublishDraftInputSchema`** (+ tipo `PublishDraftInput`) — corpo de
+  `POST /api/drafts/:id/publish` com `expectedVersion` (inteiro positivo) **obrigatório**:
+  concorrência otimista por revisão no publish (ADR-0010 *"Concorrência na publicação"*,
+  parte **a**, `estudemarxismo/cms`). O servidor compara com a versão atual da revisão e
+  responde **409 `STALE_DRAFT`** com `{ currentVersion, lastEditedBy, lastEditedAt }` quando a
+  aba carregou uma revisão obsoleta — antes disso o publish não detectava staleness de
+  negócio (só o `git push --force-with-lease`, que compara refs Git). Adição compatível:
+  schema novo, nenhum contrato existente mudou.
+- Cobertura de contrato do publish em `tests/contracts.test.ts` (campo obrigatório,
+  rejeição de `0`/negativo/fracionário/string, campos extras ignorados).
+
 ### Changed
 
-- `README.md`: exemplo de instalação passa a apontar para `@estudemarxismo/shared@1.0.1`
-  e o pacote documenta a política de releases (semver estrito, tag = release, notas
-  automáticas e CHANGELOG no mesmo commit da versão). Refs `estudemarxismo/cms#58`.
+- `README.md`: exemplo de instalação passa a apontar para `@estudemarxismo/shared@1.1.0`.
+- `README.md`: o pacote documenta a política de releases (semver estrito, tag = release,
+  notas automáticas e CHANGELOG no mesmo commit da versão). Refs `estudemarxismo/cms#58`.
 
 ## [1.0.1] - 2026-12-16
 
@@ -70,6 +85,7 @@ Cada entrada corresponde a uma tag anotada `vX.Y.Z` publicada em
 - Apresentação (`CATEGORY_META`/`classifyHistoricalPeriod` do site) permanece **local no site**,
   fora do contrato de dados.
 
-[Unreleased]: https://github.com/estudemarxismo/schemas/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/estudemarxismo/schemas/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/estudemarxismo/schemas/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/estudemarxismo/schemas/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/estudemarxismo/schemas/releases/tag/v1.0.0

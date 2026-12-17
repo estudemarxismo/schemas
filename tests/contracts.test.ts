@@ -4,6 +4,7 @@ import {
   CreateUserInputSchema,
   DraftSchema,
   EditorialStatusSchema,
+  PublishDraftInputSchema,
   ROLE_PERMISSIONS,
   UserSchema,
   USER_ROLES,
@@ -103,5 +104,39 @@ describe('@estudemarxismo/shared — roles/RBAC e contratos de API (face CMS)', 
       updatedAt: '2026-12-16T00:00:00.000Z',
     });
     expect(draft.success).toBe(true);
+  });
+});
+
+describe('@estudemarxismo/shared — contrato do publish (ADR-0010a)', () => {
+  it('exige `expectedVersion` (inteiro positivo) no corpo do publish', () => {
+    const valid = PublishDraftInputSchema.safeParse({ expectedVersion: 1 });
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(valid.data.expectedVersion).toBe(1);
+    }
+
+    // Campo obrigatório: ausente/`undefined` não passa (diferente do save, onde é opcional).
+    expect(PublishDraftInputSchema.safeParse({}).success).toBe(false);
+    expect(PublishDraftInputSchema.safeParse(undefined).success).toBe(false);
+    expect(PublishDraftInputSchema.safeParse(null).success).toBe(false);
+    expect(PublishDraftInputSchema.safeParse({ expectedVersion: undefined }).success).toBe(false);
+  });
+
+  it('rejeita versões não-inteiras, zero, negativas e strings (CAS não aceita coerção)', () => {
+    for (const invalid of [0, -1, 1.5, '1', '1', true, [], {}]) {
+      expect(PublishDraftInputSchema.safeParse({ expectedVersion: invalid }).success).toBe(false);
+    }
+  });
+
+  it('ignora campos extras do corpo (só `expectedVersion` é contrato do publish)', () => {
+    const parsed = PublishDraftInputSchema.safeParse({
+      expectedVersion: 7,
+      force: true,
+      comment: 'publicar mesmo assim',
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data).toEqual({ expectedVersion: 7 });
+    }
   });
 });

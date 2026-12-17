@@ -186,6 +186,25 @@ export const UpdateDraftInputSchema = z
   });
 export type UpdateDraftInput = z.infer<typeof UpdateDraftInputSchema>;
 
+/**
+ * Corpo de `POST /api/drafts/:id/publish` — **concorrência otimista por revisão**
+ * (ADR-0010 *"Concorrência na publicação"*, parte **a**, `estudemarxismo/cms`).
+ *
+ * `expectedVersion` é a versão da revisão que o cliente carregou (`Draft.version`) e é
+ * **obrigatória**: o servidor compara com a versão atual da revisão e responde
+ * **409 `STALE_DRAFT`** com `{ currentVersion, lastEditedBy, lastEditedAt }` quando a
+ * aba está desatualizada (a branch editorial **não** é sobrescrita com conteúdo velho).
+ * Sem o campo a rota responde **400 `VALIDATION_ERROR`**.
+ *
+ * O campo é o **mesmo primitivo** do CAS do save (`UpdateDraftInputSchema.expectedVersion`);
+ * a diferença é que aqui ele não é opcional — publicar é a operação em que uma revisão
+ * obsoleta causa dano no repositório do site.
+ */
+export const PublishDraftInputSchema = z.object({
+  expectedVersion: z.number().int().positive(),
+});
+export type PublishDraftInput = z.infer<typeof PublishDraftInputSchema>;
+
 export const TransitionDraftStatusInputSchema = z.object({
   status: EditorialStatusSchema,
   comment: z.string().trim().max(2000).optional(),

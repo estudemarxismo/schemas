@@ -15,7 +15,7 @@ Pacote privado no **GitHub Packages**. Autentique com um token com escopo `read:
 ```
 
 ```bash
-npm install @estudemarxismo/shared@1.0.1
+npm install @estudemarxismo/shared@1.1.0
 ```
 
 `zod` é uma **peer dependency** com pin exato (`4.6.7`) — o consumidor deve declarar a **mesma** versão, garantindo instância única.
