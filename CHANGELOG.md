@@ -18,6 +18,20 @@ Cada entrada corresponde a uma tag anotada `vX.Y.Z` publicada em
   e `copyrightReviewedAt` (ISO) — opcionais e nullable para não quebrar o contrato
   de consumidores já pinados. Expõem, no `Draft` hidratado, **quem** revisou os
   direitos autorais e **quando**, para renderização em modo leitura.
+- **Revisão editorial (Issue #15):**
+  - `ReviewCommentSchema` ganhou, opcionais e nullable, `parentCommentId` e
+    `fieldPath` (thread/anchor de campo) e os campos de **resolução**
+    `resolvedAt`/`resolvedBy`/`resolvedByName` — a thread de comentários internos
+    do rascunho passa a distinguir comentários abertos de resolvidos.
+  - `DraftSchema` ganhou, opcionais e nullable, `prStatus` (`open`/`merged`/`closed`)
+    e `ciStatus` (`unknown`/`queued`/`in_progress`/`success`/`failure`) — o status
+    do Pull Request e do CI do rascunho publicado, exibido no card do editor.
+  - `CreateReviewCommentInputSchema` ganhou os campos opcionais `parentCommentId`
+    e `fieldPath` (respostas na thread e comentário ancorado a um campo).
+  - **Novo contrato de diff** rascunho × versão publicada (`main`):
+    `DraftDiffSchema` (+ `DraftDiffFieldSchema`, `DraftDiffLineSchema` e os tipos
+    `DraftDiff`/`DraftDiffField`/`DraftDiffLine`) — resultado campo-a-campo +
+    texto (por linha) para a aba "Comparação" da tela de revisão.
 
 ## [1.2.0] - 2026-12-19
 

@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   CreateDraftInputSchema,
+  CreateReviewCommentInputSchema,
   CreateUserInputSchema,
+  DraftDiffSchema,
   DraftSchema,
   EditorialStatusSchema,
   PublishDraftInputSchema,
+  ReviewCommentSchema,
   ROLE_PERMISSIONS,
   UserSchema,
   USER_ROLES,
@@ -210,5 +213,133 @@ describe('@estudemarxismo/shared — contrato do publish (ADR-0010a)', () => {
     if (parsed.success) {
       expect(parsed.data).toEqual({ expectedVersion: 7 });
     }
+  });
+});
+
+describe('@estudemarxismo/shared — revisão editorial: comentários, diff e CI (Issue #15)', () => {
+  it('aceita comentário com thread (parentCommentId) e estado de resolução (aditivo)', () => {
+    const open = ReviewCommentSchema.safeParse({
+      id: 'c-1',
+      draftId: 'rev-1',
+      authorId: 'u-1',
+      body: 'Ajustar a nota de rodapé.',
+      createdAt: '2026-12-19T00:00:00.000Z',
+    });
+    expect(open.success).toBe(true);
+
+    const resolved = ReviewCommentSchema.safeParse({
+      id: 'c-2',
+      draftId: 'rev-1',
+      authorId: 'u-2',
+      authorName: 'Revisor',
+      parentCommentId: 'c-1',
+      fieldPath: 'bodyMdx',
+      body: 'Resolvido.',
+      createdAt: '2026-12-19T00:00:00.000Z',
+      resolvedAt: '2026-12-19T01:00:00.000Z',
+      resolvedBy: 'u-2',
+      resolvedByName: 'Revisor',
+    });
+    expect(resolved.success).toBe(true);
+    if (resolved.success) {
+      expect(resolved.data.parentCommentId).toBe('c-1');
+      expect(resolved.data.fieldPath).toBe('bodyMdx');
+      expect(resolved.data.resolvedByName).toBe('Revisor');
+    }
+  });
+
+  it('expõe prStatus/ciStatus no DraftSchema como campos opcionais/nullable', () => {
+    const base = DraftSchema.safeParse({
+      id: 'rev-1',
+      targetType: 'textos',
+      slug: 'manifesto',
+      title: 'Manifesto',
+      payload: {},
+      bodyMdx: '',
+      status: 'pr_open',
+      authorId: 'u-1',
+      reviewerId: null,
+      prNumber: 42,
+      prUrl: 'https://github.com/estudemarxismo/site/pull/42',
+      prStatus: 'open',
+      ciStatus: 'in_progress',
+      createdAt: '2026-12-19T00:00:00.000Z',
+      updatedAt: '2026-12-19T00:00:00.000Z',
+    });
+    expect(base.success).toBe(true);
+    if (base.success) {
+      expect(base.data.ciStatus).toBe('in_progress');
+      expect(base.data.prStatus).toBe('open');
+    }
+
+    // Sem os campos (consumidores legados) continua válido.
+    const legacy = DraftSchema.safeParse({
+      id: 'rev-2',
+      targetType: 'textos',
+      slug: 'manifesto',
+      title: 'Manifesto',
+      payload: {},
+      bodyMdx: '',
+      status: 'draft',
+      authorId: 'u-1',
+      reviewerId: null,
+      prNumber: null,
+      prUrl: null,
+      createdAt: '2026-12-19T00:00:00.000Z',
+      updatedAt: '2026-12-19T00:00:00.000Z',
+    });
+    expect(legacy.success).toBe(true);
+  });
+
+  it('CreateReviewCommentInputSchema aceita parentCommentId/fieldPath opcionais', () => {
+    const minimal = CreateReviewCommentInputSchema.safeParse({ body: 'ok' });
+    expect(minimal.success).toBe(true);
+
+    const reply = CreateReviewCommentInputSchema.safeParse({
+      body: 'resposta',
+      parentCommentId: 'c-1',
+      fieldPath: 'payload.ano',
+    });
+    expect(reply.success).toBe(true);
+    if (reply.success) {
+      expect(reply.data.parentCommentId).toBe('c-1');
+      expect(reply.data.fieldPath).toBe('payload.ano');
+    }
+
+    expect(CreateReviewCommentInputSchema.safeParse({ body: '' }).success).toBe(false);
+  });
+
+  it('DraftDiffSchema valida o diff campo-a-campo + texto', () => {
+    const parsed = DraftDiffSchema.safeParse({
+      draftId: 'rev-2',
+      baseRevisionId: 'rev-1',
+      hasBase: true,
+      fields: [
+        { field: 'title', label: 'Título', before: 'Antigo', after: 'Novo', changed: true },
+      ],
+      lines: [
+        { type: 'unchanged', beforeLine: 1, afterLine: 1, text: '## Intro' },
+        { type: 'removed', beforeLine: 2, afterLine: null, text: 'linha velha' },
+        { type: 'added', beforeLine: null, afterLine: 2, text: 'linha nova' },
+      ],
+      summary: { fieldsChanged: 1, linesAdded: 1, linesRemoved: 1 },
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.fields[0].changed).toBe(true);
+      expect(parsed.data.lines.map((l) => l.type)).toEqual(['unchanged', 'removed', 'added']);
+    }
+
+    // `type` de linha é restrito ao enum.
+    expect(
+      DraftDiffSchema.safeParse({
+        draftId: 'x',
+        baseRevisionId: null,
+        hasBase: false,
+        fields: [],
+        lines: [{ type: 'changed', beforeLine: 1, afterLine: 1, text: 'x' }],
+        summary: { fieldsChanged: 0, linesAdded: 0, linesRemoved: 0 },
+      }).success,
+    ).toBe(false);
   });
 });

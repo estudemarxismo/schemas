@@ -94,7 +94,23 @@ export const ReviewCommentSchema = z.object({
   authorId: z.string(),
   authorName: z.string().optional(),
   body: z.string().min(1),
+  /**
+   * Comentário-pai na thread (respostas), quando houver (Issue #15). `null`/ausente
+   * em comentários-raiz. Aditivo e opcional para não quebrar consumidores pinados.
+   */
+  parentCommentId: z.string().nullable().optional(),
+  /**
+   * Campo do rascunho ao qual o comentário está ancorado (ex.: `bodyMdx`,
+   * `payload.ano`), quando houver (Issue #15).
+   */
+  fieldPath: z.string().nullable().optional(),
   createdAt: z.string(),
+  /** Data ISO em que o comentário foi resolvido (Issue #15); `null`/ausente enquanto aberto. */
+  resolvedAt: z.string().nullable().optional(),
+  /** `users.id` de quem resolveu o comentário (Issue #15); `null`/ausente enquanto aberto. */
+  resolvedBy: z.string().nullable().optional(),
+  /** Nome de quem resolveu (`users.name`, resolvido; Issue #15); `null`/ausente enquanto aberto. */
+  resolvedByName: z.string().nullable().optional(),
 });
 export type ReviewComment = z.infer<typeof ReviewCommentSchema>;
 
@@ -135,6 +151,16 @@ export const DraftSchema = z.object({
   copyrightReviewedByName: z.string().nullable().optional(),
   /** Data ISO da revisão de direitos autorais (Issue #52) — `null`/ausente quando não revisado. */
   copyrightReviewedAt: z.string().nullable().optional(),
+  /**
+   * Estado do Pull Request no GitHub do rascunho publicado como PR (Issue #15):
+   * `open` | `merged` | `closed`. `null`/ausente enquanto não houver PR.
+   */
+  prStatus: z.string().nullable().optional(),
+  /**
+   * Status do CI do Pull Request (Issue #15): `unknown` | `queued` | `in_progress`
+   * | `success` | `failure`. `null`/ausente enquanto não houver PR.
+   */
+  ciStatus: z.string().nullable().optional(),
   prNumber: z.number().int().positive().nullable(),
   prUrl: z.url().nullable(),
   latestReviewComment: ReviewCommentSchema.nullable().optional(),
@@ -228,8 +254,83 @@ export type TransitionDraftStatusInput = z.infer<typeof TransitionDraftStatusInp
 
 export const CreateReviewCommentInputSchema = z.object({
   body: z.string().trim().min(1, 'O comentário não pode ser vazio.').max(4000),
+  /**
+   * Comentário-pai na thread, quando este comentário é uma **resposta** (Issue #15).
+   * O servidor valida que o pai pertence ao mesmo rascunho.
+   */
+  parentCommentId: z.string().optional(),
+  /** Campo do rascunho ao qual o comentário está ancorado (Issue #15), quando houver. */
+  fieldPath: z.string().trim().min(1).max(200).optional(),
 });
 export type CreateReviewCommentInput = z.infer<typeof CreateReviewCommentInputSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* Revisão editorial — diff rascunho × versão publicada (Issue #15)            */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Um campo comparado no diff rascunho × versão publicada (`main`), Issue #15.
+ *
+ * `before` é o valor na versão publicada (`null` quando não há base) e `after` o
+ * valor no rascunho. `changed` indica se os dois diferem (comparação por valor
+ * serializado — objeto/array são comparados estruturalmente).
+ */
+export const DraftDiffFieldSchema = z.object({
+  /** Caminho do campo (ex.: `title`, `bodyMdx`, `payload.ano`). */
+  field: z.string(),
+  /** Rótulo legível (pt-BR) do campo. */
+  label: z.string(),
+  /** Valor na versão publicada (`null` quando não há base). */
+  before: z.unknown().nullable(),
+  /** Valor no rascunho. */
+  after: z.unknown().nullable(),
+  /** `true` quando o valor mudou entre a base publicada e o rascunho. */
+  changed: z.boolean(),
+});
+export type DraftDiffField = z.infer<typeof DraftDiffFieldSchema>;
+
+/** Uma linha do diff de texto (corpo MDX) do rascunho × versão publicada (Issue #15). */
+export const DraftDiffLineSchema = z.object({
+  /** `added` (só no rascunho), `removed` (só na base) ou `unchanged`. */
+  type: z.enum(['added', 'removed', 'unchanged']),
+  /** Número da linha na versão publicada (`null` para linhas adicionadas). */
+  beforeLine: z.number().int().nullable(),
+  /** Número da linha no rascunho (`null` para linhas removidas). */
+  afterLine: z.number().int().nullable(),
+  /** Conteúdo da linha. */
+  text: z.string(),
+});
+export type DraftDiffLine = z.infer<typeof DraftDiffLineSchema>;
+
+/**
+ * Resultado do diff rascunho × versão publicada (`main`) — Issue #15.
+ *
+ * `hasBase=false` quando o conteúdo ainda não tem versão publicada (diff só de
+ * adições). `fields` é o diff campo-a-campo e `lines` o diff de texto (por linha
+ * do corpo MDX).
+ */
+export const DraftDiffSchema = z.object({
+  /** Id da revisão (rascunho) comparada. */
+  draftId: z.string(),
+  /** Id da revisão publicada usada como base (`null` quando não há base). */
+  baseRevisionId: z.string().nullable(),
+  /** `true` quando há uma versão publicada para comparar. */
+  hasBase: z.boolean(),
+  /** Diff campo-a-campo. */
+  fields: z.array(DraftDiffFieldSchema),
+  /** Diff de texto (por linha do corpo MDX). */
+  lines: z.array(DraftDiffLineSchema),
+  /** Resumo quantitativo do diff. */
+  summary: z.object({
+    /** Quantidade de campos alterados. */
+    fieldsChanged: z.number().int().nonnegative(),
+    /** Quantidade de linhas adicionadas. */
+    linesAdded: z.number().int().nonnegative(),
+    /** Quantidade de linhas removidas. */
+    linesRemoved: z.number().int().nonnegative(),
+  }),
+});
+export type DraftDiff = z.infer<typeof DraftDiffSchema>;
 
 export const AuditLogSchema = z.object({
   id: z.string(),
