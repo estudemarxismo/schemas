@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CATEGORY_META,
   CONTENT_TYPES,
+  FONTES_ORIGEM,
   SITE_CONTENT_FORMAT,
   SITE_CONTENT_SCHEMAS,
   USER_ROLES,
@@ -209,5 +210,182 @@ describe('normalizeContentSlug — remove QUALQUER prefixo de locale (Issue #58)
     expect(normalizeContentSlug('materialismo-historico/o-capital.mdx')).toBe(
       'materialismo-historico/o-capital',
     );
+  });
+});
+
+describe('Issue #52 — copyright auditável: fonte_origem, créditos MIA+CC BY-SA e obra_terceiros', () => {
+  const baseGlossario = {
+    termo: 'Mais-valia',
+    definicao_curta: 'Valor excedente produzido pelo trabalhador não remunerado pelo capital.',
+    categoria_principal: 'economia-politica' as const,
+    status: 'publicado' as const,
+    revisao_direitos_autorais: true,
+  };
+
+  it('expõe o enum canônico de origem (mia/autoral/outro)', () => {
+    expect(FONTES_ORIGEM).toEqual(['mia', 'autoral', 'outro']);
+  });
+
+  it('rejeita valor de fonte_origem fora do enum', () => {
+    const result = validateSiteContentPayload('glossario', {
+      ...baseGlossario,
+      licenca: 'CC BY-SA 4.0',
+      fonte_nome: 'Qualquer',
+      fonte_origem: 'arquivo-marxista', // fora do enum
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.fieldErrors.fonte_origem?.[0]).toBeTruthy();
+    }
+  });
+
+  it('exige créditos (tradutores/transcritores) quando a origem declarada é MIA + CC BY-SA', () => {
+    const result = validateSiteContentPayload('glossario', {
+      ...baseGlossario,
+      licenca: 'CC BY-SA 4.0',
+      fonte_origem: 'mia',
+      fonte_nome: 'Marxists Internet Archive (MIA)',
+      fonte_url: 'https://www.marxists.org/portugues/marx/index.htm',
+      // sem tradutores nem transcritores_mia
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.fieldErrors.tradutores?.[0]).toContain('exige crédito a tradutores');
+      expect(result.fieldErrors.transcritores_mia?.[0]).toContain('exige crédito a tradutores');
+    }
+  });
+
+  it('aceita MIA + CC BY-SA com tradutor OU transcritor informado', () => {
+    const comTradutor = validateSiteContentPayload('glossario', {
+      ...baseGlossario,
+      licenca: 'CC BY-SA 4.0',
+      fonte_origem: 'mia',
+      fonte_nome: 'Marxists Internet Archive (MIA)',
+      fonte_url: 'https://www.marxists.org/portugues/marx/index.htm',
+      tradutores: ['Tradutor Voluntário'],
+    });
+    expect(comTradutor.success).toBe(true);
+
+    const comTranscritor = validateSiteContentPayload('glossario', {
+      ...baseGlossario,
+      licenca: 'CC BY-SA 4.0',
+      fonte_origem: 'mia',
+      fonte_nome: 'Marxists Internet Archive (MIA)',
+      fonte_url: 'https://www.marxists.org/portugues/marx/index.htm',
+      transcritores_mia: ['Transcritor Voluntário'],
+    });
+    expect(comTranscritor.success).toBe(true);
+  });
+
+  it('a origem declarada "mia" substitui a heurística: exige fonte_url', () => {
+    const result = validateSiteContentPayload('glossario', {
+      ...baseGlossario,
+      licenca: 'Dominio Publico',
+      fonte_origem: 'mia',
+      fonte_nome: 'Acervo qualquer sem a sigla',
+      // sem fonte_url
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.fieldErrors.fonte_url?.[0]).toContain('fonte_url é obrigatória');
+    }
+  });
+
+  it('origem "autoral" não dispara a regra MIA (mesmo com "MIA" no fonte_nome)', () => {
+    const result = validateSiteContentPayload('analises', {
+      titulo: 'Biografia de Karl Marx',
+      tipo: 'biografia',
+      resumo: 'Síntese biográfica autoral com referência ao acervo do MIA.',
+      autor: 'Equipe Estude Marxismo',
+      autor_slug: 'equipe-estude-marxismo',
+      ano: 2026,
+      categoria_principal: 'materialismo-historico',
+      nivel_leitura: 'iniciante',
+      tempo_leitura_min: 8,
+      status: 'publicado',
+      licenca: 'CC BY-SA 4.0',
+      fonte_origem: 'autoral',
+      fonte_nome: 'Autoral — Estude Marxismo (com referência biográfica ao MIA)',
+      revisao_direitos_autorais: true,
+    });
+    // Sem fonte_url e sem tradutores: autorais não exigem nada disso.
+    expect(result.success).toBe(true);
+  });
+
+  it('preserva a regra histórica para o acervo LEGADO (sem fonte_origem): MIA por regex exige fonte_url', () => {
+    const result = validateSiteContentPayload('glossario', {
+      ...baseGlossario,
+      licenca: 'CC BY-SA 4.0',
+      fonte_nome: 'Marxists Internet Archive (MIA)',
+      transcritores_mia: ['Equipe MIA'],
+      // sem fonte_url e sem fonte_origem
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.fieldErrors.fonte_url?.[0]).toContain('fonte_url é obrigatória');
+    }
+  });
+
+  it('não quebra conteúdo legado "Autoral — … MIA" sem créditos (compatibilidade de leitura)', () => {
+    const result = validateSiteContentPayload('analises', {
+      titulo: 'Guia autoral',
+      tipo: 'guia',
+      resumo: 'Guia de leitura autoral que cita o acervo do MIA.',
+      autor: 'Equipe Estude Marxismo',
+      autor_slug: 'equipe-estude-marxismo',
+      ano: 2026,
+      categoria_principal: 'economia-politica',
+      nivel_leitura: 'iniciante',
+      tempo_leitura_min: 8,
+      status: 'publicado',
+      licenca: 'CC BY-SA 4.0',
+      fonte_nome: 'Autoral — Estude Marxismo (com referência ao MIA)',
+      fonte_url: 'https://www.marxists.org/portugues/marx/index.htm',
+      revisao_direitos_autorais: true,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('obra_terceiros: true força tipo "guia" no schema de análise', () => {
+    const comoDossie = validateSiteContentPayload('analises', {
+      titulo: 'Obra de terceiros',
+      tipo: 'dossie',
+      resumo: 'Reprodução integral de obra de terceiros publicada indevidamente como dossiê.',
+      autor: 'Equipe Estude Marxismo',
+      autor_slug: 'equipe-estude-marxismo',
+      ano: 2026,
+      categoria_principal: 'teoria-critica',
+      nivel_leitura: 'iniciante',
+      tempo_leitura_min: 8,
+      status: 'publicado',
+      licenca: 'CC BY-SA 4.0',
+      fonte_origem: 'outro',
+      fonte_nome: 'Obra de terceiros',
+      obra_terceiros: true,
+      revisao_direitos_autorais: true,
+    });
+    expect(comoDossie.success).toBe(false);
+    if (!comoDossie.success) {
+      expect(comoDossie.fieldErrors.tipo?.[0]).toContain("exige tipo 'guia'");
+    }
+
+    const comoGuia = validateSiteContentPayload('analises', {
+      titulo: 'Obra de terceiros',
+      tipo: 'guia',
+      resumo: 'Reprodução de obra de terceiros publicada corretamente como guia de leitura.',
+      autor: 'Equipe Estude Marxismo',
+      autor_slug: 'equipe-estude-marxismo',
+      ano: 2026,
+      categoria_principal: 'teoria-critica',
+      nivel_leitura: 'iniciante',
+      tempo_leitura_min: 8,
+      status: 'publicado',
+      licenca: 'CC BY-SA 4.0',
+      fonte_origem: 'outro',
+      fonte_nome: 'Obra de terceiros',
+      obra_terceiros: true,
+      revisao_direitos_autorais: true,
+    });
+    expect(comoGuia.success).toBe(true);
   });
 });

@@ -11,6 +11,27 @@ Cada entrada corresponde a uma tag anotada `vX.Y.Z` publicada em
 
 ## [Unreleased]
 
+### Added
+
+- **`FONTES_ORIGEM`** (enum `'mia' | 'autoral' | 'outro'`) + tipo `FonteOrigem` e o
+  campo opcional **`fonte_origem`** nos schemas de conteúdo — origem canônica da
+  proveniência, substituindo a heurística por regex (`isMiaSource`) sobre o
+  `fonte_nome` de texto livre (Issue #52 / auditoria Squad Tech, achado C11).
+- Campo **`obra_terceiros`** (boolean, default `false`): quando `true`, o schema
+  de análise força `tipo: 'guia'` — obra de terceiros é publicada como guia de
+  leitura, nunca como dossiê/ensaio/biografia própria (Issue #52 §3).
+
+### Changed
+
+- **Regra de créditos MIA** (Issue #52 §2): com `fonte_origem: 'mia'` sob
+  `licenca: 'CC BY-SA 4.0'`, o conteúdo passa a exigir crédito explícito a
+  `tradutores` e/ou `transcritores_mia` (reuso de obra de terceiros por
+  tradução/transcrição). A regra de `fonte_url` do MIA permanece.
+- **Compatibilidade de leitura**: a heurística por regex (`isMiaSource`) é
+  preservada **apenas** para o acervo legado (conteúdo sem `fonte_origem`) e
+  **apenas** para a regra de `fonte_url`; a origem declarada sempre manda e não
+  há regressão para o conteúdo existente.
+
 ## [1.1.0] - 2026-12-17
 
 ### Added

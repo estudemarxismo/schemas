@@ -25,6 +25,19 @@ export type PerfilTrilha = (typeof PERFIS_TRILHA)[number];
 export const LICENCAS = ['Dominio Publico', 'CC BY-SA 4.0'] as const;
 export type LicencaConteudo = (typeof LICENCAS)[number];
 
+/**
+ * Origem canônica da proveniência de um conteúdo (Issue #52 — auditoria Squad Tech, C11).
+ *
+ * Substitui a classificação heurística por regex (`isMiaSource` sobre um
+ * `fonte_nome` de texto livre, contornável por "Arquivo Marxista"/"M.I.A.").
+ *
+ * - `mia`: obra do **Marxists Internet Archive** (reuso de terceiros — trad. transcrição).
+ * - `autoral`: produção própria da equipe Estude Marxismo.
+ * - `outro`: qualquer outra origem de terceiros.
+ */
+export const FONTES_ORIGEM = ['mia', 'autoral', 'outro'] as const;
+export type FonteOrigem = (typeof FONTES_ORIGEM)[number];
+
 export const STATUS_CONTEUDO = ['rascunho', 'publicado', 'arquivado', 'excluido'] as const;
 export type StatusConteudo = (typeof STATUS_CONTEUDO)[number];
 
@@ -130,18 +143,34 @@ const provenanceFields = {
   status: z.enum(STATUS_CONTEUDO).default('publicado'),
   deleted_at: z.iso.datetime().optional(),
   licenca: z.enum(LICENCAS),
+  /**
+   * Origem canônica da fonte (Issue #52). Quando declarada, **manda** sobre a
+   * heurística por regex — é o campo auditável. Opcional para compatibilidade de
+   * leitura com o acervo legado (que só tem `fonte_nome`).
+   */
+  fonte_origem: z.enum(FONTES_ORIGEM).optional(),
   fonte_nome: z.string().min(2, 'Informe o nome da fonte.'),
   fonte_url: z.url('Informe uma URL válida em fonte_url.').optional(),
   tradutores: z.array(z.string().min(1)).default([]),
   transcritores_mia: z.array(z.string().min(1)).default([]),
+  /**
+   * Marca conteúdo que reproduz integralmente uma **obra de terceiros** (Issue #52).
+   * Quando `true`, o schema de análise força `tipo: 'guia'` — obra de terceiros é
+   * publicada como guia de leitura, nunca como dossiê/ensaio/biografia própria.
+   */
+  obra_terceiros: z.boolean().default(false),
   revisao_direitos_autorais: z.boolean(),
 };
 
 function refineProvenance(
   data: {
     status: StatusConteudo;
+    fonte_origem?: FonteOrigem;
     fonte_nome: string;
     fonte_url?: string;
+    licenca: LicencaConteudo;
+    tradutores: string[];
+    transcritores_mia: string[];
     revisao_direitos_autorais: boolean;
   },
   ctx: z.RefinementCtx,
@@ -155,13 +184,32 @@ function refineProvenance(
     });
   }
 
-  if (isMiaSource(data.fonte_nome) && !data.fonte_url) {
+  // Issue #52: a origem **declarada** (`fonte_origem`) manda. A heurística por
+  // regex (`isMiaSource`) sobrevive apenas como rede de compatibilidade para o
+  // acervo legado (que não declara o campo) E apenas para a regra de `fonte_url`
+  // — preserva o comportamento histórico sem quebrar o conteúdo existente.
+  const origemDeclarada = data.fonte_origem;
+  const miaPorHeuristica = origemDeclarada === undefined && isMiaSource(data.fonte_nome);
+
+  if ((origemDeclarada === 'mia' || miaPorHeuristica) && !data.fonte_url) {
     ctx.addIssue({
       code: 'custom',
       path: ['fonte_url'],
       message:
         'fonte_url é obrigatória quando a fonte for o Marxists Internet Archive (MIA).',
     });
+  }
+
+  // Issue #52 (§2): reuso do MIA sob CC BY-SA 4.0 é obra de terceiros por
+  // tradução/transcrição → exige crédito explícito (tradutores ou transcritores).
+  if (origemDeclarada === 'mia' && data.licenca === 'CC BY-SA 4.0') {
+    const creditos = data.tradutores.length + data.transcritores_mia.length;
+    if (creditos === 0) {
+      const message =
+        'Conteúdo do MIA sob CC BY-SA 4.0 exige crédito a tradutores e/ou transcritores (informe ao menos um nome em tradutores ou transcritores_mia).';
+      ctx.addIssue({ code: 'custom', path: ['tradutores'], message });
+      ctx.addIssue({ code: 'custom', path: ['transcritores_mia'], message });
+    }
   }
 }
 
@@ -326,7 +374,19 @@ export const analiseSchema = z
     relacionados: z.array(slugString).default([]),
     ...provenanceFields,
   })
-  .superRefine(refineProvenance);
+  .superRefine((data, ctx) => {
+    refineProvenance(data, ctx);
+    // Issue #52 (§3): obra de terceiros é publicada como guia de leitura —
+    // nunca como dossiê/ensaio/biografia própria.
+    if (data.obra_terceiros && data.tipo !== 'guia') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['tipo'],
+        message:
+          "obra_terceiros: true exige tipo 'guia' (obra de terceiros é publicada como guia de leitura).",
+      });
+    }
+  });
 
 export type AnaliseData = z.infer<typeof analiseSchema>;
 
