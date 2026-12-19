@@ -11,6 +11,8 @@ Cada entrada corresponde a uma tag anotada `vX.Y.Z` publicada em
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-19
+
 ### Added
 
 - **`FONTES_ORIGEM`** (enum `'mia' | 'autoral' | 'outro'`) + tipo `FonteOrigem` e o
