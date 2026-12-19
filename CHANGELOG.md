@@ -11,6 +11,14 @@ Cada entrada corresponde a uma tag anotada `vX.Y.Z` publicada em
 
 ## [Unreleased]
 
+### Added
+
+- **Campos de auditoria da revisão de direitos autorais no `DraftSchema`** (Issue
+  #52 / achado C11): `copyrightReviewedBy` (`users.id`), `copyrightReviewedByName`
+  e `copyrightReviewedAt` (ISO) — opcionais e nullable para não quebrar o contrato
+  de consumidores já pinados. Expõem, no `Draft` hidratado, **quem** revisou os
+  direitos autorais e **quando**, para renderização em modo leitura.
+
 ## [1.2.0] - 2026-12-19
 
 ### Added

@@ -105,6 +105,78 @@ describe('@estudemarxismo/shared — roles/RBAC e contratos de API (face CMS)', 
     });
     expect(draft.success).toBe(true);
   });
+
+  it('aceita os campos de auditoria da revisão de direitos autorais (Issue #52)', () => {
+    // Revisado: id + nome do revisor + data.
+    const reviewed = DraftSchema.safeParse({
+      id: 'd1',
+      targetType: 'textos',
+      slug: 'manifesto-comunista',
+      title: 'Manifesto Comunista',
+      payload: {},
+      bodyMdx: '',
+      status: 'published',
+      authorId: 'u1',
+      reviewerId: null,
+      copyrightReviewedBy: 'u9',
+      copyrightReviewedByName: 'Revisor',
+      copyrightReviewedAt: '2026-12-19T10:00:00.000Z',
+      prNumber: null,
+      prUrl: null,
+      createdAt: '2026-12-16T00:00:00.000Z',
+      updatedAt: '2026-12-16T00:00:00.000Z',
+    });
+    expect(reviewed.success).toBe(true);
+    if (reviewed.success) {
+      expect(reviewed.data.copyrightReviewedBy).toBe('u9');
+      expect(reviewed.data.copyrightReviewedByName).toBe('Revisor');
+      expect(reviewed.data.copyrightReviewedAt).toBe('2026-12-19T10:00:00.000Z');
+    }
+
+    // Não revisado: `null` explícito é aceito (o backend sempre emite a chave).
+    const nulled = DraftSchema.safeParse({
+      id: 'd2',
+      targetType: 'textos',
+      slug: 'outro',
+      title: 'Outro',
+      payload: {},
+      bodyMdx: '',
+      status: 'draft',
+      authorId: 'u1',
+      reviewerId: null,
+      copyrightReviewedBy: null,
+      copyrightReviewedByName: null,
+      copyrightReviewedAt: null,
+      prNumber: null,
+      prUrl: null,
+      createdAt: '2026-12-16T00:00:00.000Z',
+      updatedAt: '2026-12-16T00:00:00.000Z',
+    });
+    expect(nulled.success).toBe(true);
+    if (nulled.success) {
+      expect(nulled.data.copyrightReviewedBy).toBeNull();
+      expect(nulled.data.copyrightReviewedByName).toBeNull();
+      expect(nulled.data.copyrightReviewedAt).toBeNull();
+    }
+
+    // Retrocompatível: os campos são opcionais (Drafts antigos sem o trio seguem válidos).
+    const legacy = DraftSchema.safeParse({
+      id: 'd3',
+      targetType: 'textos',
+      slug: 'legado',
+      title: 'Legado',
+      payload: {},
+      bodyMdx: '',
+      status: 'draft',
+      authorId: 'u1',
+      reviewerId: null,
+      prNumber: null,
+      prUrl: null,
+      createdAt: '2026-12-16T00:00:00.000Z',
+      updatedAt: '2026-12-16T00:00:00.000Z',
+    });
+    expect(legacy.success).toBe(true);
+  });
 });
 
 describe('@estudemarxismo/shared — contrato do publish (ADR-0010a)', () => {

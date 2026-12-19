@@ -122,6 +122,19 @@ export const DraftSchema = z.object({
   reviewerId: z.string().nullable(),
   reviewerName: z.string().nullable().optional(),
   lastReviewedAt: z.string().nullable().optional(),
+  /**
+   * Responsável pela revisão de direitos autorais (`users.id`, Issue #52) —
+   * `null` enquanto o conteúdo não foi revisado. Aditivo e opcional para não
+   * quebrar o contrato de consumidores já pinados.
+   */
+  copyrightReviewedBy: z.string().nullable().optional(),
+  /**
+   * Nome do responsável pela revisão de direitos autorais (resolvido de
+   * `users.name`, Issue #52) — `null`/ausente quando não revisado.
+   */
+  copyrightReviewedByName: z.string().nullable().optional(),
+  /** Data ISO da revisão de direitos autorais (Issue #52) — `null`/ausente quando não revisado. */
+  copyrightReviewedAt: z.string().nullable().optional(),
   prNumber: z.number().int().positive().nullable(),
   prUrl: z.url().nullable(),
   latestReviewComment: ReviewCommentSchema.nullable().optional(),
