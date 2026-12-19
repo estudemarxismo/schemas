@@ -13,11 +13,6 @@ Cada entrada corresponde a uma tag anotada `vX.Y.Z` publicada em
 
 ### Added
 
-- **Campos de auditoria da revisão de direitos autorais no `DraftSchema`** (Issue
-  #52 / achado C11): `copyrightReviewedBy` (`users.id`), `copyrightReviewedByName`
-  e `copyrightReviewedAt` (ISO) — opcionais e nullable para não quebrar o contrato
-  de consumidores já pinados. Expõem, no `Draft` hidratado, **quem** revisou os
-  direitos autorais e **quando**, para renderização em modo leitura.
 - **Revisão editorial (Issue #15):**
   - `ReviewCommentSchema` ganhou, opcionais e nullable, `parentCommentId` e
     `fieldPath` (thread/anchor de campo) e os campos de **resolução**
@@ -32,6 +27,16 @@ Cada entrada corresponde a uma tag anotada `vX.Y.Z` publicada em
     `DraftDiffSchema` (+ `DraftDiffFieldSchema`, `DraftDiffLineSchema` e os tipos
     `DraftDiff`/`DraftDiffField`/`DraftDiffLine`) — resultado campo-a-campo +
     texto (por linha) para a aba "Comparação" da tela de revisão.
+
+## [1.3.0] - 2026-12-19
+
+### Added
+
+- **Campos de auditoria da revisão de direitos autorais no `DraftSchema`** (Issue
+  #52 / achado C11): `copyrightReviewedBy` (`users.id`), `copyrightReviewedByName`
+  e `copyrightReviewedAt` (ISO) — opcionais e nullable para não quebrar o contrato
+  de consumidores já pinados. Expõem, no `Draft` hidratado, **quem** revisou os
+  direitos autorais e **quando**, para renderização em modo leitura.
 
 ## [1.2.0] - 2026-12-19
 
