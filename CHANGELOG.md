@@ -11,6 +11,8 @@ Cada entrada corresponde a uma tag anotada `vX.Y.Z` publicada em
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-19
+
 ### Added
 
 - **Campos de auditoria da revisão de direitos autorais no `DraftSchema`** (Issue
