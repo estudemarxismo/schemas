@@ -106,6 +106,7 @@ Antes de qualquer ação relevante (feature, mudança de contrato, refactor ampl
 8. **Commits referenciam a issue de origem** (`closes estudemarxismo/cms#N` ou `estudemarxismo/site#N`), conforme AGENTS do workspace. Nunca `git add -A` sem conferir o conteúdo; nunca `--no-verify`; nunca `push --force` (histórico publicado não se reescreve). Conventional Commits em pt-BR.
 9. **Segredos.** Jamais embutir tokens em `.npmrc`, workflows ou URLs de git. Registry usa `${NODE_AUTH_TOKEN}` (CI: `secrets.GITHUB_TOKEN`). Segredo encontrado é `[BLOQUEANTE]` (rotação + card `@infra`).
 10. **Compatibilidade.** O pacote serve dois consumidores (Astro 7.4 / Node 24+). Breaking change só com major + janela de migração documentada.
+11. **Limites de busca do worker.** O worker trabalha dentro do seu workspace/repo; se um arquivo não estiver lá, leia do **caminho canônico** do repositório (`C:/Users/pspon/Desktop/20-Areas/Dev/estudemarxismo/estudemarxismo-schemas`). **Jamais** varrer `~`, `C:/Users/pspon`, `Desktop`, `Documents` ou `OneDrive` — um `find`/`ls -R` no home dispara downloads do OneDrive no laptop do PO. Não achou? Pare e reporte no card — não explore o disco. Todo card cita o caminho absoluto do repo no body.
 
 Complementos v2: **nada deletado sem confirmação** do PO (arquivo, pasta, schema, export ou dado); **escopo** — não alterar código fora da issue/spec nem remover funcionalidade existente sem pedido explícito; **docs vivas** — toda decisão global vira ADR, spec ou doc no repositório, nunca só no chat.
 
