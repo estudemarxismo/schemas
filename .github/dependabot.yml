@@ -1,0 +1,45 @@
+version: 2
+updates:
+  # Pacote consumido por cms + site: mantém as dependências de build/test do
+  # @estudemarxismo/shared atualizadas. Cooldown de 7 dias (90 para major) e
+  # major ignorado por padrão — espelha a política do repo `site`.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "America/Sao_Paulo"
+    cooldown:
+      default-days: 7
+      semver-major-days: 90
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+    labels:
+      - "area: seguranca"
+      - "area: infra-ci"
+
+  # Actions dos workflows (hoje pinadas por SHA — o Dependabot propõe o bump do
+  # SHA + comentário de versão).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "America/Sao_Paulo"
+    cooldown:
+      default-days: 7
+      semver-major-days: 90
+    open-pull-requests-limit: 3
+    labels:
+      - "area: seguranca"
+      - "area: infra-ci"
