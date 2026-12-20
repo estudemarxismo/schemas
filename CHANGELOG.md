@@ -11,6 +11,16 @@ Cada entrada corresponde a uma tag anotada `vX.Y.Z` publicada em
 
 ## [Unreleased]
 
+### Alterado
+
+- **Documentação de contrato — `DraftHistoryEvent.actorEmail` (sem mudança de
+  schema e sem mudança de tipo):** o campo passa a vir **vazio (`''`)** para
+  leitores sem direito à PII de colegas — hoje só o `webmaster` recebe o e-mail;
+  `revisor`/`escritor` recebem `''` com `actorName` preservado (R12 da spec
+  `autenticacao-e-rbac` do CMS, `resolveHistoryActor`). O TSDoc do campo e do
+  `actorName` passam a declarar essa semântica; o tipo continua `string` e a
+  chave sempre existe.
+
 ## [1.4.0] - 2026-12-20
 
 ### Added

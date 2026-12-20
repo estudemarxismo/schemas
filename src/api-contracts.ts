@@ -192,7 +192,25 @@ export interface DraftHistoryEvent {
   action: string;
   label: string;
   actorId: string | null;
+  /**
+   * Nome do ator para exibição (`users.name`). Quando o ator não resolve para um
+   * usuário — conta removida/inativa, `LEFT JOIN users` vazio — cai no `actorId`.
+   * **Nunca** é derivado de um e-mail que o leitor não tem direito de ver (R12 da
+   * spec `autenticacao-e-rbac`, do `estudemarxismo/cms`).
+   */
   actorName: string;
+  /**
+   * E-mail do ator. Vazio (`''`) quando o leitor não tem direito à PII de
+   * colegas: hoje só o `webmaster` recebe o valor; `revisor`/`escritor` recebem
+   * `''` com `actorName` preservado (R12 da spec `autenticacao-e-rbac`, do
+   * `estudemarxismo/cms` — `resolveHistoryActor`). Também vem `''` quando o
+   * ator não resolve para um usuário.
+   *
+   * A chave **sempre** existe — não é omitida nem `null`: trate `''` como
+   * "indisponível para este leitor", nunca como dado corrompido. A linha do
+   * tempo continua completa: `kind`, `action`, `label`, `actorName` e
+   * `createdAt` não dependem deste campo.
+   */
   actorEmail: string;
   comment?: string | null;
   fromStatus?: z.infer<typeof EditorialStatusSchema> | null;
