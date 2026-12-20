@@ -12,7 +12,7 @@ O **Estude Marxismo** (`estudemarxismo.com.br`) é uma plataforma educacional li
 | `estudemarxismo/cms` | painel editorial e administrativo (`central.estudemarxismo.com.br`) | monorepo npm workspaces: `apps/api` (Node 24/26, Hono, `node:sqlite`, Drizzle, Zod) + `apps/web` (React 19, Vite, Tailwind CSS 4) | Docker/Coolify + Cloudflare Tunnel + Cloudflare Access (Zero Trust) |
 | `estudemarxismo/site` | portal público (`estudemarxismo.com.br`) | Astro 7.4, React 19 (islands), Tailwind CSS 4, Pagefind | Cloudflare Workers (Static Assets) |
 
-Os outros dois repositórios têm o próprio `AGENTS.md`; no workspace local, o `AGENTS.md` da raiz aponta para os três.
+Os demais repositórios do ecossistema têm o próprio `AGENTS.md`; no workspace local, o `AGENTS.md` da raiz aponta para os três.
 
 ### Contrato entre repos — por versão publicada
 
@@ -24,7 +24,7 @@ Os outros dois repositórios têm o próprio `AGENTS.md`; no workspace local, o 
 
 ### Leitura mínima
 
-- [README.md](./README.md) — instalação, uso e consumo pelos dois repositórios.
+- [README.md](./README.md) — instalação, uso e consumo pelos consumidores (`cms` e `site`).
 - [RECONSTRUCAO.md](./RECONSTRUCAO.md) — guia de reconstrução do pacote (release, consumo, guard).
 - [CHANGELOG.md](./CHANGELOG.md) — notas por versão (Keep a Changelog).
 - `RELEASES.md` — ledger canônico: versão → tag → commit de release → data → issue → resumo.
@@ -75,7 +75,7 @@ Antes de qualquer ação relevante (feature, mudança de contrato, refactor ampl
 - `[BLOQUEANTE]` e `[ALTO]` sempre voltam ao `@dev`; `[MÉDIO]` e `[SUGESTÃO]` só viram pendência com id de card. Segredo em claro é `[BLOQUEANTE]` independente do risco (rotação + card `@infra`). **Circuit Breaker:** três rodadas `REPROVADO` na mesma feature ⇒ escala ao PO.
 - Cross-repo = **2 reviews** (produtor e consumidor) e **pin no range revisado**: o review do `schemas` cobre a tag `vX.Y.Z` no SHA aprovado; o review do consumidor cobre o bump do pin.
 - PR: branch `feat/issue-<N>-<slug>` (correção: `fix/issue-<N>-<slug>`), linha `Closes estudemarxismo/<repo>#N`, revisão do `@sec` no range revisado.
-- Merge: **squash-only**, autorizado pelo PO. A organização está no plano free (sem ruleset/branch protection), então o gate é **procedural**: CI obrigatório verde + revisão + alerta de push direto na `main`.
+- Merge: **squash-only**, autorizado pelo PO. A organização está no plano free (sem ruleset/branch protection), então o gate é **procedural**: CI obrigatório verde + revisão + alerta de push sem PR na `main`.
 - **Publicação (fora do GATE 2, exige aprovação própria):** tag anotada `vX.Y.Z` no SHA aprovado da `main` → `release.yml` → GitHub Packages. Sem aprovação explícita do dono não há commit de release nem tag.
 
 ## 4. Artefatos obrigatórios por etapa
