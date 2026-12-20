@@ -1,0 +1,16 @@
+# .gitleaks.toml — Estude Marxismo / schemas
+#
+# Estende 100% do ruleset padrão do Gitleaks (`useDefault = true`).
+# Nenhuma regra é desligada em massa.
+#
+# Política (metodologia v2, Onda 0): segredo commitado = [BLOQUEANTE].
+# Allowlist só entra com:
+#   1. justificativa inline (arquivo:linha + por que não é segredo);
+#   2. a regra específica (`id = "..."`), nunca `disableRules` global;
+#   3. `regexes` estreito, não `paths` de diretório inteiro.
+#
+# Baseline de 2026-12-20 (histórico completo, 12 commits): 0 achados.
+# Allowlist atual: VAZIA — nada a suprimir.
+
+[extend]
+useDefault = true
