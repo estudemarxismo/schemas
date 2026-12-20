@@ -15,7 +15,7 @@ Pacote privado no **GitHub Packages**. Autentique com um token com escopo `read:
 ```
 
 ```bash
-npm install @estudemarxismo/shared@1.1.0
+npm install @estudemarxismo/shared@1.4.0
 ```
 
 `zod` é uma **peer dependency** com pin exato (`4.6.7`) — o consumidor deve declarar a **mesma** versão, garantindo instância única.
@@ -46,6 +46,8 @@ npm install
 npm run typecheck   # tsc --noEmit
 npm test            # vitest run (suíte portada + golden payloads)
 npm run build       # gera dist/ com os 4 entrypoints
+npm run docs:build  # Autodoc (TypeDoc) da API pública em docs/api/ — ver docs/autodoc.md
+npm run docs:check  # gate: nenhum warning do TypeDoc fora do baseline versionado
 ```
 
 ## Política de releases
@@ -63,7 +65,7 @@ Regras:
 - **Breaking = major**, e exige ADR novo em `estudemarxismo/cms` (`docs/adr/`) mais plano de migração para os **dois** consumidores (CMS e site). Nunca editar ADR aprovado.
 - **Tag = release.** Versão publicada é a tag anotada `vX.Y.Z` em `main`, com `version` do `package.json` igual à tag. Publicar somente com aprovação explícita do dono (ver `AGENTS.md`).
 - **Imutável.** Versão publicada não se sobrescreve; correção é sempre uma versão nova.
-- **Notas automáticas do GitHub.** Ao criar a Release a partir da tag, as notas são geradas automaticamente (`--generate-notes` é o comportamento padrão de `gh release create` por tag) — comportamento **a confirmar na próxima release**: hoje `v1.0.0`/`v1.0.1` existem como tags anotadas, mas o workflow publica apenas o pacote e ainda não há Release object com notas no GitHub.
+- **Notas automáticas do GitHub.** Ao criar a Release a partir da tag, as notas são geradas automaticamente (`--generate-notes` é o comportamento padrão de `gh release create` por tag) — comportamento **a confirmar na próxima release**: hoje `v1.0.0` … `v1.4.0` existem como tags anotadas, mas o workflow `.github/workflows/release.yml` publica apenas o pacote e ainda não há Release object com notas no GitHub (verificado em 20/12/2026: `gh release list` vazio).
 - **`CHANGELOG.md` no mesmo commit da versão**, promovendo a entrada de `[Unreleased]` para `[X.Y.Z]` com a data real.
 - Gates antes de qualquer entrega: `npm ci` → `typecheck` → `test` → `build` → `npm pack --dry-run` (o tarball contém apenas `dist/`, `package.json`, `README.md`, `CHANGELOG.md`).
 
