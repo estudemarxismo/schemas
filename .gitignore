@@ -6,3 +6,7 @@ coverage/
 .env.*
 !.env.example
 .DS_Store
+
+# Autodoc (metodologia v2, D9) — HTML gerado por `npm run docs:build`.
+# Só o baseline (`docs/typedoc-baseline.txt`) e o `typedoc.json` são versionados.
+docs/api/

@@ -36,3 +36,37 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # Metodologia v2 (D9) — Autodoc da API pública: TypeDoc renderizado como artefato
+  # e gate de "nenhum warning novo" contra `docs/typedoc-baseline.txt`.
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com
+          cache: npm
+
+      - name: Install
+        run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build do Autodoc (TypeDoc)
+        run: npm run docs:build
+
+      - name: Gate — nenhum warning do TypeDoc fora do baseline
+        run: npm run docs:check
+
+      - name: Upload do Autodoc (HTML)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: typedoc-shared
+          path: docs/api
+          retention-days: 7

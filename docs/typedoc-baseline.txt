@@ -1,0 +1,13 @@
+# Baseline do Autodoc (TypeDoc) — dívida herdada de docblock, versionada.
+#
+# Gerado por `npm run docs:baseline`. NÃO edite à mão: o arquivo é a saída do
+# TypeDoc no estado atual do código.
+#
+# Regra: o baseline SÓ ENCOLHE. Ele existe para o gate falhar em warning NOVO;
+# corrigiu a dívida, rode `npm run docs:baseline` para registrar o número menor.
+# Cada linha abaixo é um warning real do TypeDoc no commit em que o gate foi adotado.
+#
+# warnings: 2
+
+isotypeIconSchema, defined in @estudemarxismo/shared/src/content-schemas.ts, is referenced by IsotypeIconKind but not included in the documentation
+trilhaQuizSchema, defined in @estudemarxismo/shared/src/content-schemas.ts, is referenced by TrilhaQuiz but not included in the documentation
