@@ -245,6 +245,115 @@ const audioUrlSchema = z
     'audio_url deve ser um caminho local (/audio/...) ou uma URL http(s).',
   );
 
+const isotypeIconSchema = z.enum([
+  'worker',
+  'factory',
+  'book',
+  'assembly',
+  'scale',
+  'globe',
+  'barricade',
+  'gear',
+]);
+
+export type IsotypeIconKind = z.infer<typeof isotypeIconSchema>;
+
+const isotypeWorkdaySchema = z.object({
+  variant: z.literal('workday'),
+  titulo_explorador: z.string().min(3),
+  total_horas: z.number().int().min(4).max(16).default(12),
+  horas_necessarias: z.number().int().min(1).max(15).default(6),
+  rotulo_necessario: z.string().min(2),
+  subrotulo_necessario: z.string().min(2),
+  rotulo_excedente: z.string().min(2),
+  subrotulo_excedente: z.string().min(2),
+  legenda_pago: z.string().min(2),
+  legenda_nao_pago: z.string().min(2),
+});
+
+const isotypePolarityPoleSchema = z.object({
+  rotulo: z.string().min(2),
+  subrotulo: z.string().min(2),
+  quantidade: z.number().int().min(1).max(8),
+  icone: isotypeIconSchema,
+  nota: z.string().min(5),
+});
+
+const isotypePolaritySchema = z.object({
+  variant: z.literal('polarity'),
+  titulo_explorador: z.string().min(3),
+  relacao: z.string().min(2),
+  polo_a: isotypePolarityPoleSchema,
+  polo_b: isotypePolarityPoleSchema,
+  sintese: z.string().min(10),
+});
+
+const isotypeSequenceStepSchema = z.object({
+  rotulo: z.string().min(2),
+  subrotulo: z.string().min(2),
+  icone: isotypeIconSchema,
+  nota: z.string().min(5),
+});
+
+const isotypeSequenceSchema = z.object({
+  variant: z.literal('sequence'),
+  titulo_explorador: z.string().min(3),
+  etapas: z.array(isotypeSequenceStepSchema).min(3).max(4),
+});
+
+export const timelineIsotypeSchema = z.discriminatedUnion('variant', [
+  isotypeWorkdaySchema,
+  isotypePolaritySchema,
+  isotypeSequenceSchema,
+]);
+
+export type TimelineIsotypeConfig = z.infer<typeof timelineIsotypeSchema>;
+
+function refineIsotypeWorkday(
+  data: { explorador_isotype?: TimelineIsotypeConfig },
+  ctx: z.RefinementCtx,
+): void {
+  if (
+    data.explorador_isotype?.variant === 'workday' &&
+    data.explorador_isotype.horas_necessarias >= data.explorador_isotype.total_horas
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['explorador_isotype', 'horas_necessarias'],
+      message: 'horas_necessarias deve ser menor que total_horas no diagrama ISOTYPE de jornada.',
+    });
+  }
+}
+
+/**
+ * Metadados opcionais de curadoria de um texto como marco da Linha do Tempo
+ * (`timeline_meta` de `textoSchema`, Issue estudemarxismo/site#28).
+ *
+ * Allowlist **estrita** de 5 campos (`titulo_curto`, `local_publicacao`,
+ * `conceito_destaque`, `impacto` e `explorador_isotype`): chave desconhecida
+ * (ex.: `href`, `slug`, `relacionados`) é erro de validação, nunca descartada em
+ * silêncio. `explorador_isotype` reusa o `timelineIsotypeSchema`, incluindo o
+ * refinamento de horas do `workday` (`horas_necessarias < total_horas`).
+ *
+ * @example
+ * ```ts
+ * timelineMetaSchema.parse({ titulo_curto: 'A Guerra Civil na França', local_publicacao: 'Londres' });
+ * ```
+ */
+export const timelineMetaSchema = z
+  .object({
+    titulo_curto: z.string().min(2).optional(),
+    local_publicacao: z.string().min(2).optional(),
+    conceito_destaque: z.string().min(2).optional(),
+    impacto: z.string().min(2).optional(),
+    explorador_isotype: timelineIsotypeSchema.optional(),
+  })
+  .strict()
+  .superRefine(refineIsotypeWorkday);
+
+/** Metadados de curadoria do marco derivado da Linha do Tempo (`timeline_meta` de `textoSchema`). */
+export type TimelineMeta = z.infer<typeof timelineMetaSchema>;
+
 export const textoSchema = z
   .object({
     titulo: z.string().min(3, 'O título deve ter pelo menos 3 caracteres.'),
@@ -268,9 +377,22 @@ export const textoSchema = z
     diagramas: z.array(studyDiagramSchema).default([]),
     video: studyVideoSchema.optional(),
     recursos_externos: z.array(externalResourceSchema).default([]),
+    /** Marco automático da Linha do Tempo (trilha `teorico`); `false` mantém o texto fora dela. */
+    destacar_na_timeline: z.boolean().default(false),
+    /** Curadoria opcional do marco derivado — exige `destacar_na_timeline: true`. */
+    timeline_meta: timelineMetaSchema.optional(),
     ...provenanceFields,
   })
-  .superRefine(refineProvenance);
+  .superRefine((data, ctx) => {
+    refineProvenance(data, ctx);
+    if (data.timeline_meta !== undefined && data.destacar_na_timeline !== true) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['timeline_meta'],
+        message: 'timeline_meta exige destacar_na_timeline: true',
+      });
+    }
+  });
 
 export type TextoData = z.infer<typeof textoSchema>;
 
@@ -390,70 +512,6 @@ export const analiseSchema = z
 
 export type AnaliseData = z.infer<typeof analiseSchema>;
 
-const isotypeIconSchema = z.enum([
-  'worker',
-  'factory',
-  'book',
-  'assembly',
-  'scale',
-  'globe',
-  'barricade',
-  'gear',
-]);
-
-export type IsotypeIconKind = z.infer<typeof isotypeIconSchema>;
-
-const isotypeWorkdaySchema = z.object({
-  variant: z.literal('workday'),
-  titulo_explorador: z.string().min(3),
-  total_horas: z.number().int().min(4).max(16).default(12),
-  horas_necessarias: z.number().int().min(1).max(15).default(6),
-  rotulo_necessario: z.string().min(2),
-  subrotulo_necessario: z.string().min(2),
-  rotulo_excedente: z.string().min(2),
-  subrotulo_excedente: z.string().min(2),
-  legenda_pago: z.string().min(2),
-  legenda_nao_pago: z.string().min(2),
-});
-
-const isotypePolarityPoleSchema = z.object({
-  rotulo: z.string().min(2),
-  subrotulo: z.string().min(2),
-  quantidade: z.number().int().min(1).max(8),
-  icone: isotypeIconSchema,
-  nota: z.string().min(5),
-});
-
-const isotypePolaritySchema = z.object({
-  variant: z.literal('polarity'),
-  titulo_explorador: z.string().min(3),
-  relacao: z.string().min(2),
-  polo_a: isotypePolarityPoleSchema,
-  polo_b: isotypePolarityPoleSchema,
-  sintese: z.string().min(10),
-});
-
-const isotypeSequenceStepSchema = z.object({
-  rotulo: z.string().min(2),
-  subrotulo: z.string().min(2),
-  icone: isotypeIconSchema,
-  nota: z.string().min(5),
-});
-
-const isotypeSequenceSchema = z.object({
-  variant: z.literal('sequence'),
-  titulo_explorador: z.string().min(3),
-  etapas: z.array(isotypeSequenceStepSchema).min(3).max(4),
-});
-
-export const timelineIsotypeSchema = z.discriminatedUnion('variant', [
-  isotypeWorkdaySchema,
-  isotypePolaritySchema,
-  isotypeSequenceSchema,
-]);
-
-export type TimelineIsotypeConfig = z.infer<typeof timelineIsotypeSchema>;
-
 export const timelineSchema = z
   .object({
     ano: z.number().int().min(1700).max(2100),
@@ -475,16 +533,7 @@ export const timelineSchema = z
   })
   .superRefine((data, ctx) => {
     refineProvenance(data, ctx);
-    if (
-      data.explorador_isotype?.variant === 'workday' &&
-      data.explorador_isotype.horas_necessarias >= data.explorador_isotype.total_horas
-    ) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['explorador_isotype', 'horas_necessarias'],
-        message: 'horas_necessarias deve ser menor que total_horas no diagrama ISOTYPE de jornada.',
-      });
-    }
+    refineIsotypeWorkday(data, ctx);
   });
 
 export type TimelineData = z.infer<typeof timelineSchema>;
