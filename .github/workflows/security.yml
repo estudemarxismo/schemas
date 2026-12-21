@@ -15,8 +15,23 @@
 #               pelo SHA-pin das 4 actions `@v4` (ver `.github/workflows/ci.yml` e
 #               `release.yml`); resta 1 MÉDIO de `min-release-age` no `.npmrc`.
 #
-#   trivy-fs  — `fs --scanners vuln,secret,misconfig` por PR; falha CRITICAL/HIGH.
-#               SBOM CycloneDX publicado como artefato.
+#   trivy-fs  — `fs --scanners vuln,secret,misconfig --include-dev-deps` por PR;
+#               falha CRITICAL/HIGH. SBOM CycloneDX publicado como artefato.
+#
+#               `--include-dev-deps` é OBRIGATÓRIO neste repo: o `schemas` só tem
+#               `devDependencies` (zod peer, typescript, vitest, typedoc,
+#               @types/node), então SEM a flag o Trivy suprime tudo e o gate fica
+#               VACUARIAMENTE verde — 0 targets de pacote em `trivy-fs-report.json`
+#               e `components: []` no `sbom.cdx.json` (achado M1 do review
+#               `destacar-na-timeline`, card t_251a139e). Com a flag o report lista
+#               o target `package-lock.json` (lang-pkgs) e o SBOM ganha componentes.
+#
+#               Irmãos (`cms`, `site`) NÃO precisam da flag para não ficar vazios:
+#               ambos têm `dependencies` de runtime, então o gate deles já lista o
+#               `package-lock.json` sem ela; a cobertura de devDeps deles (e a nossa)
+#               em high/critical vem do `npm audit --audit-level=high` do job
+#               `verify`. Decisão de NÃO propagar a flag aos irmãos — comparado em
+#               21/12/2026, card t_251a139e.
 #
 # Determinismo: binários pinados por VERSÃO + CHECKSUM SHA-256 do tarball. Nada de
 # `latest` nem de action de terceiro não auditada (foi justamente um compromisso
@@ -25,7 +40,8 @@
 # Comandos equivalentes para reproduzir localmente (ver card t_f0e171f1):
 #   semgrep scan --config p/default --config p/secrets --config p/owasp-top-ten \
 #     --config p/typescript --json --output semgrep-report.json
-#   trivy fs --scanners vuln,secret,misconfig --severity CRITICAL,HIGH --exit-code 1 .
+#   trivy fs --scanners vuln,secret,misconfig --include-dev-deps \
+#     --severity CRITICAL,HIGH --exit-code 1 .
 
 name: Security — Scans determinísticos (gitleaks · semgrep · trivy)
 
@@ -156,6 +172,17 @@ jobs:
           retention-days: 30
 
   trivy-fs:
+    # Cobertura de dependências: `--include-dev-deps` (ver cabeçalho). Estado em
+    # 21/12/2026 (card t_251a139e), com a flag e o `--severity CRITICAL,HIGH`:
+    #   - target analisado: `package-lock.json` (lang-pkgs), 0 CRITICAL / 0 HIGH;
+    #   - 2 MÉDIO aceitos e documentados: `minimatch` 10.2.6 via `typedoc@0.28.20`
+    #     (CVE-2026-118764 / CVE-2026-140006; GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4).
+    #     Não há correção em release ESTÁVEL: `typedoc@latest` = 0.28.20 depende de
+    #     `minimatch ^10.2.5` e o primeiro fix é `minimatch 11.0.8` (fora do range);
+    #     a próxima linha do typedoc é `1.0.0-dev.x` (pré-release, vetada pela
+    #     política de versões). Forçar `overrides` p/ minimatch 11 é major numa
+    #     ferramenta de build — não feito. Revisitar quando o typedoc publicar
+    #     release estável com `minimatch ^11`. Não afeta consumidores (devDependency).
     name: Trivy (fs — vuln,secret,misconfig · fail CRITICAL/HIGH)
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -178,13 +205,15 @@ jobs:
       - name: Scan fs (vuln,secret,misconfig) — falha CRITICAL/HIGH
         run: |
           set -euo pipefail
-          trivy fs --scanners vuln,secret,misconfig \
+          # `--include-dev-deps` é obrigatório: o repo só tem devDependencies, e sem
+          # a flag o Trivy suprime todas → 0 targets e gate vacuamente verde (M1/t_251a139e).
+          trivy fs --scanners vuln,secret,misconfig --include-dev-deps \
             --severity CRITICAL,HIGH --exit-code 1 \
             --format json --output trivy-fs-report.json .
 
       - name: SBOM CycloneDX (sempre)
         if: always()
-        run: trivy fs --format cyclonedx --output sbom.cdx.json .
+        run: trivy fs --include-dev-deps --format cyclonedx --output sbom.cdx.json .
 
       - name: Publicar relatório + SBOM (sempre)
         if: always()
