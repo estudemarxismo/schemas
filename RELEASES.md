@@ -11,6 +11,7 @@ se sobrescreve — correção é sempre uma versão nova (`AGENTS.md` §6).
 
 | Versão | Tag | Commit de release | Data | Issue(s) de origem | Resumo |
 |---|---|---|---|---|---|
+| 1.5.0 | `v1.5.0` | `22d4d4c` | 2026-12-21 | `estudemarxismo/site#28` | `destacar_na_timeline`/`timeline_meta` no `textoSchema` (`timelineMetaSchema`) + doc de contrato do `DraftHistoryEvent.actorEmail` |
 | 1.4.0 | `v1.4.0` | `c64872d` | 2026-12-20 | `estudemarxismo/cms#15` | Contrato da revisão editorial: thread/resolução de comentários, `prStatus`/`ciStatus` no `Draft` e `DraftDiffSchema` |
 | 1.3.0 | `v1.3.0` | `d2e2ccc` | 2026-12-19 | `estudemarxismo/cms#52` | `copyrightReviewedBy`/`ByName`/`At` no `DraftSchema` (auditoria de direitos autorais) |
 | 1.2.0 | `v1.2.0` | `81bad71` | 2026-12-19 | `estudemarxismo/cms#52` | `FONTES_ORIGEM`/`fonte_origem`, `obra_terceiros` e regra de créditos MIA |
