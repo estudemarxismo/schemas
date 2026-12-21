@@ -574,7 +574,7 @@ export function validateSiteContentPayload(
   const schema = SITE_CONTENT_SCHEMAS[type];
   const parsed = schema.safeParse(payload);
   if (parsed.success) {
-    return { success: true, data: parsed.data as Record<string, unknown> };
+    return { success: true, data: parsed.data };
   }
 
   const fieldErrors: Record<string, string[]> = {};
