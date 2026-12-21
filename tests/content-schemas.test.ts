@@ -12,6 +12,8 @@ import {
   normalizeContentSlug,
   parseAuthorsFromPayload,
   resolveContentRelativePath,
+  textoSchema,
+  timelineMetaSchema,
   validateSiteContentPayload,
 } from '../src/index.js';
 
@@ -387,5 +389,300 @@ describe('Issue #52 — copyright auditável: fonte_origem, créditos MIA+CC BY-
       revisao_direitos_autorais: true,
     });
     expect(comoGuia.success).toBe(true);
+  });
+});
+
+describe('destacar-na-timeline — contrato 1.5.0 (Issue estudemarxismo/site#28)', () => {
+  const baseTexto = {
+    titulo: 'A Guerra Civil na França',
+    resumo:
+      'Análise de Marx sobre a Comuna de Paris e a forma política da emancipação da classe trabalhadora.',
+    autor: 'Karl Marx',
+    autor_slug: 'karl-marx',
+    ano: 1871,
+    categoria_principal: 'historia-movimentos' as const,
+    nivel_leitura: 'intermediario' as const,
+    tempo_leitura_min: 20,
+    status: 'publicado' as const,
+    licenca: 'Dominio Publico' as const,
+    fonte_nome: 'Redação Estude Marxismo',
+    revisao_direitos_autorais: true,
+  };
+
+  const workdayValido = {
+    variant: 'workday' as const,
+    titulo_explorador: 'Jornada de trabalho',
+    total_horas: 12,
+    horas_necessarias: 6,
+    rotulo_necessario: 'Trabalho necessário',
+    subrotulo_necessario: 'Reprodução da força de trabalho',
+    rotulo_excedente: 'Mais-valia',
+    subrotulo_excedente: 'Apropriada pelo capitalista',
+    legenda_pago: 'Trabalho pago',
+    legenda_nao_pago: 'Trabalho não pago',
+  };
+
+  const metaValida = {
+    titulo_curto: 'A Guerra Civil na França',
+    local_publicacao: 'Londres',
+    conceito_destaque: 'Forma política da emancipação',
+    impacto: 'Primeira análise da Comuna de Paris como forma política nova.',
+    explorador_isotype: workdayValido,
+  };
+
+  it('R1 — payload sem os campos novos continua válido: default false e timeline_meta ausente', () => {
+    const parsed = textoSchema.parse(baseTexto);
+    expect(parsed.destacar_na_timeline).toBe(false);
+    expect(parsed.timeline_meta).toBeUndefined();
+
+    const result = validateSiteContentPayload('textos', baseTexto);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.destacar_na_timeline).toBe(false);
+      expect(result.data.timeline_meta).toBeUndefined();
+    }
+  });
+
+  it('expõe timelineMetaSchema com a allowlist estrita de 5 campos', () => {
+    expect(Object.keys(timelineMetaSchema.shape)).toEqual([
+      'titulo_curto',
+      'local_publicacao',
+      'conceito_destaque',
+      'impacto',
+      'explorador_isotype',
+    ]);
+    expect(timelineMetaSchema.parse({})).toEqual({});
+  });
+
+  it('aceita destacar_na_timeline: true com timeline_meta válido (5 campos + workday válido)', () => {
+    const result = textoSchema.safeParse({
+      ...baseTexto,
+      destacar_na_timeline: true,
+      timeline_meta: metaValida,
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.destacar_na_timeline).toBe(true);
+      expect(result.data.timeline_meta).toEqual(metaValida);
+    }
+  });
+
+  it('aceita os demais variants do ISOTYPE dentro de timeline_meta (polarity e sequence)', () => {
+    const polarity = timelineMetaSchema.safeParse({
+      explorador_isotype: {
+        variant: 'polarity',
+        titulo_explorador: 'Trabalho pago × não pago',
+        relacao: 'oposição',
+        polo_a: {
+          rotulo: 'Trabalho pago',
+          subrotulo: 'Reprodução da força de trabalho',
+          quantidade: 3,
+          icone: 'worker',
+          nota: 'Parte da jornada paga em salário.',
+        },
+        polo_b: {
+          rotulo: 'Trabalho não pago',
+          subrotulo: 'Mais-valia',
+          quantidade: 5,
+          icone: 'factory',
+          nota: 'Parte da jornada apropriada pelo capitalista.',
+        },
+        sintese: 'A jornada se divide em trabalho pago e trabalho não pago.',
+      },
+    });
+    expect(polarity.success).toBe(true);
+
+    const sequence = timelineMetaSchema.safeParse({
+      explorador_isotype: {
+        variant: 'sequence',
+        titulo_explorador: 'Etapas da acumulação',
+        etapas: [
+          {
+            rotulo: 'Etapa 1',
+            subrotulo: 'Circulação',
+            icone: 'scale',
+            nota: 'Compra da força de trabalho.',
+          },
+          {
+            rotulo: 'Etapa 2',
+            subrotulo: 'Produção',
+            icone: 'factory',
+            nota: 'Produção de mais-valia.',
+          },
+          {
+            rotulo: 'Etapa 3',
+            subrotulo: 'Realização',
+            icone: 'book',
+            nota: 'Venda da mercadoria.',
+          },
+        ],
+      },
+    });
+    expect(sequence.success).toBe(true);
+  });
+
+  it('R9/B5 — rejeita timeline_meta sem a flag (ausente ou false) com issue em path ["timeline_meta"]', () => {
+    for (const flag of [undefined, false] as const) {
+      const payload = {
+        ...baseTexto,
+        ...(flag === undefined ? {} : { destacar_na_timeline: flag }),
+        timeline_meta: { titulo_curto: 'Marco' },
+      };
+      const result = textoSchema.safeParse(payload);
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        const issue = result.error.issues.find(
+          (i) => i.message === 'timeline_meta exige destacar_na_timeline: true',
+        );
+        expect(issue).toBeDefined();
+        expect(issue?.path).toEqual(['timeline_meta']);
+      }
+    }
+
+    const viaValidacao = validateSiteContentPayload('textos', {
+      ...baseTexto,
+      destacar_na_timeline: false,
+      timeline_meta: metaValida,
+    });
+    expect(viaValidacao.success).toBe(false);
+    if (!viaValidacao.success) {
+      expect(viaValidacao.fieldErrors.timeline_meta).toEqual([
+        'timeline_meta exige destacar_na_timeline: true',
+      ]);
+    }
+  });
+
+  it('mantém o refineProvenance encadeado (issue de revisão de direitos coexiste com a de timeline_meta)', () => {
+    const result = textoSchema.safeParse({
+      ...baseTexto,
+      revisao_direitos_autorais: false,
+      timeline_meta: { titulo_curto: 'Marco' },
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const paths = result.error.issues.map((i) => i.path.join('.'));
+      expect(paths).toContain('revisao_direitos_autorais');
+      expect(paths).toContain('timeline_meta');
+    }
+  });
+
+  it('R9/B6 — rejeita chave desconhecida em timeline_meta (.strict: href, slug, titulo_corto)', () => {
+    for (const extra of [
+      { href: 'https://exemplo.test' },
+      { slug: 'outro-slug' },
+      { titulo_corto: 'Curto' },
+    ]) {
+      const result = textoSchema.safeParse({
+        ...baseTexto,
+        destacar_na_timeline: true,
+        timeline_meta: { titulo_curto: 'Válido', ...extra },
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        const issue = result.error.issues.find((i) => i.code === 'unrecognized_keys');
+        expect(issue).toBeDefined();
+        expect(issue?.path).toEqual(['timeline_meta']);
+        const [chave] = Object.keys(extra);
+        expect(issue?.message).toContain(chave);
+      }
+    }
+  });
+
+  it('R9 — timeline_meta não aceita override de identidade/link (ano, categoria, relacionados, trilha_temporal)', () => {
+    for (const extra of [
+      { ano: 1900 },
+      { categoria_principal: 'economia-politica' },
+      { relacionados: ['manifesto-do-partido-comunista'] },
+      { trilha_temporal: 'historico' },
+    ]) {
+      const result = timelineMetaSchema.safeParse({ titulo_curto: 'Marco', ...extra });
+      expect(result.success).toBe(false);
+    }
+  });
+
+  it('B7 — rejeita explorador_isotype workday com horas_necessarias >= total_horas (path completo)', () => {
+    const invalido = { ...workdayValido, horas_necessarias: 12, total_horas: 12 };
+    const result = textoSchema.safeParse({
+      ...baseTexto,
+      destacar_na_timeline: true,
+      timeline_meta: { explorador_isotype: invalido },
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const issue = result.error.issues.find(
+        (i) => i.path.join('.') === 'timeline_meta.explorador_isotype.horas_necessarias',
+      );
+      expect(issue?.message).toContain('horas_necessarias deve ser menor que total_horas');
+    }
+
+    const direto = timelineMetaSchema.safeParse({ explorador_isotype: invalido });
+    expect(direto.success).toBe(false);
+    if (!direto.success) {
+      expect(direto.error.issues[0]?.path).toEqual(['explorador_isotype', 'horas_necessarias']);
+    }
+
+    // Limite válido (horas_necessarias = total_horas - 1) continua aceito.
+    const limite = timelineMetaSchema.safeParse({
+      explorador_isotype: { ...workdayValido, total_horas: 8, horas_necessarias: 7 },
+    });
+    expect(limite.success).toBe(true);
+  });
+
+  it('B7 — rejeita explorador_isotype com variant desconhecida e sequence fora de 3–4 etapas', () => {
+    const variantDesconhecida = timelineMetaSchema.safeParse({
+      explorador_isotype: { variant: 'desconhecida' },
+    });
+    expect(variantDesconhecida.success).toBe(false);
+
+    const sequenceCurta = timelineMetaSchema.safeParse({
+      explorador_isotype: {
+        variant: 'sequence',
+        titulo_explorador: 'Só duas etapas',
+        etapas: [
+          { rotulo: 'Etapa 1', subrotulo: 'Circulação', icone: 'book', nota: 'Nota da etapa 1.' },
+          { rotulo: 'Etapa 2', subrotulo: 'Realização', icone: 'book', nota: 'Nota da etapa 2.' },
+        ],
+      },
+    });
+    expect(sequenceCurta.success).toBe(false);
+    if (!sequenceCurta.success) {
+      expect(
+        sequenceCurta.error.issues.some((i) => i.path.join('.') === 'explorador_isotype.etapas'),
+      ).toBe(true);
+    }
+  });
+
+  it('rejeita destacar_na_timeline não booleano (string e número) e timeline_meta não objeto', () => {
+    for (const flag of ['sim', 1]) {
+      const result = textoSchema.safeParse({ ...baseTexto, destacar_na_timeline: flag });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0]?.path).toEqual(['destacar_na_timeline']);
+      }
+    }
+    for (const meta of ['texto', ['lista']]) {
+      const result = textoSchema.safeParse({
+        ...baseTexto,
+        destacar_na_timeline: true,
+        timeline_meta: meta,
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0]?.path).toEqual(['timeline_meta']);
+      }
+    }
+  });
+
+  it('R11 — a raiz de textoSchema continua strip: copyrightReviewed* seguem descartados', () => {
+    const parsed = textoSchema.parse({
+      ...baseTexto,
+      copyrightReviewedBy: 42,
+      copyrightReviewedByName: 'Revisor de Teste',
+      copyrightReviewedAt: '2026-12-20T12:00:00.000Z',
+    });
+    expect(parsed).not.toHaveProperty('copyrightReviewedBy');
+    expect(parsed).not.toHaveProperty('copyrightReviewedByName');
+    expect(parsed).not.toHaveProperty('copyrightReviewedAt');
+    expect(parsed.destacar_na_timeline).toBe(false);
   });
 });

@@ -11,6 +11,24 @@ Cada entrada corresponde a uma tag anotada `vX.Y.Z` publicada em
 
 ## [Unreleased]
 
+### Adicionado
+
+- **`destacar_na_timeline` e `timeline_meta` no `textoSchema` (Issue
+  `estudemarxismo/site#28`):** campos opcionais retrocompatíveis para um texto
+  publicado virar marco automático da Linha do Tempo (trilha `teorico`).
+  `destacar_na_timeline` é `boolean` com default `false`; `timeline_meta` é o
+  novo **`timelineMetaSchema`** (+ tipo `TimelineMeta`), objeto estrito com
+  allowlist de 5 campos — `titulo_curto`, `local_publicacao`,
+  `conceito_destaque`, `impacto` e `explorador_isotype` (reusa o
+  `timelineIsotypeSchema`, inclusive o refinamento `horas_necessarias <
+  total_horas` do `workday`). Chave desconhecida em `timeline_meta` é erro de
+  validação (`.strict()`), e `timeline_meta` sem `destacar_na_timeline: true`
+  falha no refinamento com issue em `path: ['timeline_meta']`. A raiz do
+  `textoSchema` continua *strip* (campos desconhecidos, como
+  `copyrightReviewed*`, seguem descartados no publish do CMS);
+  `SITE_CONTENT_SCHEMAS` mantém as 5 chaves e os golden payloads ficam
+  inalterados.
+
 ### Alterado
 
 - **Documentação de contrato — `DraftHistoryEvent.actorEmail` (sem mudança de
