@@ -102,7 +102,7 @@ Antes de qualquer ação relevante (feature, mudança de contrato, refactor ampl
 4. **Semver estrito.** Patch = correção compatível; minor = adição compatível; **major = breaking** (exige ADR + plano de migração dos dois consumidores). Tag anotada `vX.Y.Z` no SHA aprovado da `main`; `CHANGELOG.md` atualizado no mesmo commit da versão. A versão é bumpada **por release** (D5), nunca a cada commit.
 5. **Política de versões.** Apenas estáveis/LTS (nunca alpha/beta/RC/canary); pinagem exata (`save-exact=true`); `engine-strict=true`; **zod é `peerDependency` com pin exato (4.6.7)** — nunca dependência direta.
 6. **Releases são imutáveis.** Versão publicada não se sobrescreve; correção = nova versão. Tag publicada nunca é movida nem reescrita.
-7. **Gates obrigatórios antes de qualquer entrega.** `npm ci` → `typecheck` → `test` → `build` → `npm pack --dry-run` (o tarball contém apenas `dist/`, `package.json`, `README.md`, `CHANGELOG.md`).
+7. **Gates obrigatórios antes de qualquer entrega.** `npm ci` → `typecheck` → **`lint`** → `test` → `build` → `npm pack --dry-run` (o tarball contém apenas `dist/`, `package.json`, `README.md`, `CHANGELOG.md`).
 8. **Commits referenciam a issue de origem** (`closes estudemarxismo/cms#N` ou `estudemarxismo/site#N`), conforme AGENTS do workspace. Nunca `git add -A` sem conferir o conteúdo; nunca `--no-verify`; nunca `push --force` (histórico publicado não se reescreve). Conventional Commits em pt-BR.
 9. **Segredos.** Jamais embutir tokens em `.npmrc`, workflows ou URLs de git. Registry usa `${NODE_AUTH_TOKEN}` (CI: `secrets.GITHUB_TOKEN`). Segredo encontrado é `[BLOQUEANTE]` (rotação + card `@infra`).
 10. **Compatibilidade.** O pacote serve dois consumidores (Astro 7.4 / Node 24+). Breaking change só com major + janela de migração documentada.
@@ -117,6 +117,7 @@ Node conforme o CI (`node-version: 24`; `engines`: `^24.11.0 || ^26.0.0`). `npm 
 ```bash
 npm ci
 npm run typecheck        # tsc -p tsconfig.json --noEmit
+npm run lint             # eslint . — `src/` sob o ruleset type-aware (no-floating-promises, no-unsafe-*)
 npm test                 # vitest run (tests/)
 npm run build            # tsc -p tsconfig.json -> dist/
 npm pack --dry-run       # confere o conteúdo do tarball
@@ -163,7 +164,7 @@ gh issue view <N> -R estudemarxismo/site --comments
 - [ ] Spec aprovada no GATE 1 no repo de origem (com `contrato: <semver>`), e `docs/ux/<feature>.md` aprovado se `area: frontend`.
 - [ ] Review `docs/reviews/<feature>-review.md` com `verdict: APROVADO` (bloqueante = 0, alto = 0, nenhum check `FAIL`), `range` congelado e checks determinísticos colados; STRIDE se `risco_efetivo: alto`; LGPD (7 itens) preenchida.
 - [ ] ADR em status terminal no `cms`, quando houver decisão global (breaking change exige ADR + plano de migração).
-- [ ] Testes novos ou atualizados no mesmo PR (`tests/` inclui golden payloads); `typecheck`, `test`, `build` e `npm pack --dry-run` verdes; tarball só com `dist/`, `package.json`, `README.md`, `CHANGELOG.md`.
+- [ ] Testes novos ou atualizados no mesmo PR (`tests/` inclui golden payloads); `typecheck`, `lint`, `test`, `build` e `npm pack --dry-run` verdes; tarball só com `dist/`, `package.json`, `README.md`, `CHANGELOG.md`.
 - [ ] `CHANGELOG.md` com a entrada em `[Unreleased]` (Adicionado/Alterado/Corrigido/Segurança); no commit da release, seção `[X.Y.Z]` + `version` + tag anotada `vX.Y.Z` no SHA aprovado da `main`.
 - [ ] `RELEASES.md` com a linha da versão (versão → tag → SHA → data → issue → resumo); pin exato bumpado nos dois consumidores (`cms/apps/api`, `cms/apps/web`, `site`) no range revisado.
 - [ ] `README.md` / `RECONSTRUCAO.md` sincronizados com o que o código faz e build do Autodoc sem warning novo.
