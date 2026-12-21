@@ -11,6 +11,8 @@ Cada entrada corresponde a uma tag anotada `vX.Y.Z` publicada em
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-21
+
 ### Adicionado
 
 - **`destacar_na_timeline` e `timeline_meta` no `textoSchema` (Issue
@@ -165,7 +167,8 @@ Cada entrada corresponde a uma tag anotada `vX.Y.Z` publicada em
 - Apresentação (`CATEGORY_META`/`classifyHistoricalPeriod` do site) permanece **local no site**,
   fora do contrato de dados.
 
-[Unreleased]: https://github.com/estudemarxismo/schemas/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/estudemarxismo/schemas/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/estudemarxismo/schemas/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/estudemarxismo/schemas/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/estudemarxismo/schemas/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/estudemarxismo/schemas/compare/v1.1.0...v1.2.0
