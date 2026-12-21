@@ -467,6 +467,24 @@ describe('destacar-na-timeline — contrato 1.5.0 (Issue estudemarxismo/site#28)
     }
   });
 
+  it('S2 — aceita apenas a flag (destacar_na_timeline: true sem timeline_meta) e mantém timeline_meta undefined', () => {
+    const payload = { ...baseTexto, destacar_na_timeline: true };
+
+    const result = textoSchema.safeParse(payload);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.destacar_na_timeline).toBe(true);
+      expect(result.data.timeline_meta).toBeUndefined();
+    }
+
+    const viaValidacao = validateSiteContentPayload('textos', payload);
+    expect(viaValidacao.success).toBe(true);
+    if (viaValidacao.success) {
+      expect(viaValidacao.data.destacar_na_timeline).toBe(true);
+      expect(viaValidacao.data.timeline_meta).toBeUndefined();
+    }
+  });
+
   it('aceita os demais variants do ISOTYPE dentro de timeline_meta (polarity e sequence)', () => {
     const polarity = timelineMetaSchema.safeParse({
       explorador_isotype: {
