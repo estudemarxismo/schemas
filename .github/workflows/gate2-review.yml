@@ -3,7 +3,8 @@ name: GATE 2 — parecer @sec
 # Verificação TÉCNICA do GATE 2 (metodologia v2): um PR que mexe em código precisa
 # de `docs/reviews/<feature>-review.md` com `verdict: APROVADO` cobrindo o head.
 # Nasce em modo REPORT-ONLY (não está em `required_status_checks` do ruleset
-# `protege-main`) — o PO decide quando virar blocking.
+# `protege-main`) — o PO decide quando virar blocking. `GATE2_SIBLINGS` liga a
+# leitura cross-repo (decisão D2: parecer vive em cms/site com `cross_repo`).
 # Fundamentação, limites (parecer cross-repo) e operação:
 # `docs/runbooks/gate2-review-check.md`.
 
@@ -32,6 +33,13 @@ jobs:
       #           do ruleset `protege-main` (mudança de settings = OK do PO).
       GATE2_MODE: report
       GATE2_TARGET_REF: origin/main
+      # Modo cross-repo (decisão D2): este repo não tem docs/reviews/ próprio;
+      # o parecer de contrato vive nos irmãos públicos com `cross_repo:
+      # "estudemarxismo/schemas#<N>"`. Leitura via GitHub API; falha de API vira
+      # warning (nunca reprovação). `GITHUB_TOKEN` só enxerga este repo — o
+      # script cai para leitura anônima nos irmãos públicos.
+      GATE2_SIBLINGS: estudemarxismo/cms,estudemarxismo/site
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
