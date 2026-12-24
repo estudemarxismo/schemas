@@ -1,0 +1,33 @@
+# release-paths.txt — allowlist de caminhos do GATE 2 (PRs docs-only)
+# Ecossistema Estude Marxismo — irmã de `cms/docs/release-paths.txt` e
+# `site/docs/release-paths.txt`, adaptada à topologia deste repositório.
+#
+# CRITÉRIO: um PR cujos arquivos estejam TODOS nesta lista é docs-only e pode
+# seguir o GATE 2 reduzido — sem review de código do @sec e sem os gates de
+# código. Nada aqui muda o contrato publicado, o build, uma dependência ou o
+# caminho de release.
+#
+# O que entra (e por quê):
+#   - docs/**       documentação viva (o Autodoc gerado fica em docs/api e já é
+#                   ignorado pelo eslint);
+#   - CHANGELOG.md  notas de versão (Keep a Changelog);
+#   - RELEASES.md   ledger canônico versão → tag → SHA → issue (registro de
+#                   decisão, não código).
+#
+# O que NÃO entra (excesso = risco):
+#   - src/**, tests/**, scripts/**  contrato publicado, testes e automação;
+#   - package.json / package-lock.json  versão, dependências, scripts;
+#   - .github/**  workflows (CI, release), dependabot;
+#   - README.md, AGENTS.md, RECONSTRUCAO.md, LICENSE  identidade e regras do repo.
+#
+# REGRAS DE USO:
+#   - um padrão por linha, glob estilo gitignore (`*` dentro de um segmento,
+#     `**` em qualquer profundidade); `#` inicia comentário; linha vazia ignorada.
+#   - é tudo-ou-nada: UM arquivo fora da lista => o PR perde a qualificação e
+#     segue o gate normal (review @sec + checks completos de CI).
+#   - mudanças nesta lista são decisão de governança (@infra) e passam pelo
+#     GATE 2 normal.
+
+docs/**
+CHANGELOG.md
+RELEASES.md
