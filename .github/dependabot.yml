@@ -23,6 +23,9 @@ updates:
       - dependency-name: "*"
         update-types:
           - "version-update:semver-major"
+      # Bump do pacote interno é release coordenado (RELEASES.md no `schemas`):
+      # PR isolado quebra o guard check-shared-pin (como no 1.5.0).
+      - dependency-name: "@estudemarxismo/shared"
     labels:
       - "area: seguranca"
       - "area: infra-ci"
