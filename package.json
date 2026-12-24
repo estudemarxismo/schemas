@@ -55,5 +55,10 @@
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
+  },
+  "overrides": {
+    "typedoc": {
+      "minimatch": "11.0.22"
+    }
   }
 }

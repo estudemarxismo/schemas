@@ -11,6 +11,10 @@ Cada entrada corresponde a uma tag anotada `vX.Y.Z` publicada em
 
 ## [Unreleased]
 
+### Segurança
+
+- **`minimatch` transitivo 10.2.6 → 11.0.22 via `overrides.typedoc` (`#19`):** fecha os dois alertas medium do Dependabot Alerts — **GHSA-g3hv-75wg-m249** / **CVE-2026-118764** (negação de serviço por amplificação de `globparts`; corrigido em 11.0.1) e **GHSA-c859-jr93-m5j4** / **CVE-2026-140006** (`minimatch.escape()`; corrigido em 11.0.8). Cadeia: `typedoc@0.28.20 → minimatch@^10.2.5 → 10.2.6` (única instância vulnerável; `eslint`, `@eslint/config-array` e `@typescript-eslint/typescript-estree` já resolviam `11.0.20`). `typedoc@0.28.20` é a última estável publicada e fixa `minimatch@^10.2.5`, cujo último 10.x é o próprio `10.2.6` (sem patch na linha 10; o `npm audit` só oferece downgrade semver-major para `typedoc@0.23.25`) ⇒ `overrides: { "typedoc": { "minimatch": "11.0.22" } }` no `package.json` raiz, com o `minimatch` do topo subindo junto (`@isaacs/nonrecursive-glob-match` 1.1.9 → 1.1.10). **Cuidado conhecido:** o `typedoc@0.28.20` chama `Minimatch#matchOne` (removido no `minimatch@11`) em `glob()`/`discoverFiles` (`dist/node-utils.js:328`) — só quando a varredura do entry point encontra um diretório. Com `entryPoints: ["src/index.ts"]` + `entryPointStrategy: "resolve"` e `src/` plano (5 arquivos, sem subdiretório) o caminho não é exercido e `docs:build` + `docs:check` passam (2 warnings do baseline); **se `src/` ganhar subdiretório (ou o `typedoc.json` passar a `expand`), o Autodoc quebra com `TypeError: mini.matchOne is not a function`** — reavaliar/remover o override quando o `typedoc` suportar o `minimatch@11`. Gates: `npm audit` 0 · typecheck 0 · lint 0 · test 4 arquivos/65 passed · build 0 · docs:build + docs:check 0 · `npm pack --dry-run` ok.
+
 ## [1.5.0] - 2026-12-21
 
 ### Adicionado
