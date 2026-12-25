@@ -31,9 +31,11 @@ Fonte: `scripts/check-gate2-review.mjs` (sem dependências, roda em ~1 s).
      head cujo *drift* (commits entre o review e o head) toque só a allowlist.
      Push que mude **código** depois do review invalida o parecer — nova rodada.
 
-O parecer é procurado **na `main`** e também no diff do próprio PR.
+O parecer é procurado **na `main`** e também no diff do próprio PR. Se não houver
+parecer local e `GATE2_SIBLINGS` estiver definido, o check tenta os repositórios
+irmãos (modo cross-repo, abaixo).
 
-## ⚠️ Limite específico deste repositório: parecer cross-repo
+## Modo cross-repo (decisão D2 do PO, 26/12)
 
 `AGENTS.md` §2/§3 diz que o artefato do `@sec` é
 `docs/reviews/<feature>-review.md` **no repositório de origem**. Uma mudança de
@@ -41,18 +43,60 @@ contrato nasce aqui, mas a issue (e hoje o parecer) pode viver em `cms` ou `site
 o review do `destacar-na-timeline`, por exemplo, foi escrito no `site`
 (`site/docs/reviews/destacar-na-timeline-review.md`) e cobre as duas pernas.
 
-Este check **só enxerga o repositório local**. Consequência esperada, medida em
-report-only: **todo PR de código do `schemas` aparece “sem parecer”** enquanto não
-houver uma das duas decisões abaixo (é justamente o dado que este modo existe para
-produzir):
+O PO decidiu (26/12) **não** criar `docs/reviews/` no `schemas`: o parecer
+continua no repositório irmão e declara o PR deste repositório no frontmatter.
 
-- **(i)** o `schemas` passa a hospedar os pareceres das features cujo repositório de
-  origem é ele (`docs/reviews/` próprio — hoje **não existe** aqui); ou
-- **(ii)** o parecer cross-repo declara, no frontmatter, uma referência explícita ao
-  PR deste repositório (ex.: `cross_repo: "estudemarxismo/schemas#12"`), e o check
-  ganha um modo cross-repo (leitura dos irmãos públicos via API).
+### Convenção do marker (lado do `@sec`, no repo irmão)
 
-Até a decisão, PRs nessa condição usam o rótulo de isenção `gate2-exempt`.
+Um parecer `verdict: APROVADO` em `estudemarxismo/cms` ou `estudemarxismo/site`
+cobre um PR do `schemas` quando o frontmatter tem:
+
+```yaml
+verdict: APROVADO
+cross_repo: "estudemarxismo/schemas#<N>"   # N = número do PR no schemas
+head: <sha-completo-do-head-do-PR-no-schemas>
+```
+
+- `cross_repo` aceita também uma lista (`cross_repo: ["estudemarxismo/schemas#12",
+  "estudemarxismo/schemas#13"]` ou separada por vírgula/espaço) e a forma curta
+  `schemas#<N>`. Casa só com o PR atual (`estudemarxismo/schemas#<PR_NUMBER>`).
+- `head:` é o **SHA do head do PR do `schemas`** (não o head do repo irmão). Vale
+  a mesma regra do parecer local: `head` exato, ou um ancestral do head cujo drift
+  pós-review só toca a allowlist (`docs/release-paths.txt`). `range:` continua
+  aceito como alternativa (`range: <base>..<head-do-schemas>`), mas o `range`
+  normal do parecer irmão aponta para o repo irmão e **não** cobre o `schemas`.
+- O parecer precisa estar na **`main`** do repo irmão (entra por PR docs-only
+  antes do PR de código do `schemas`).
+- `pr:` do parecer irmão é ignorado na busca cross-repo (lá ele se refere ao PR
+  do próprio irmão).
+
+### Comportamento implementado no check
+
+Com `GATE2_SIBLINGS=estudemarxismo/cms,estudemarxismo/site` (definido no
+workflow, `GATE2_MODE=report`), depois de esgotada a busca local:
+
+1. lista `docs/reviews/*-review.md` da `main` de cada irmão via GitHub API
+   (`contents`, `ref=main`);
+2. considera só pareceres com `verdict: APROVADO` e `cross_repo` casando com o PR;
+3. aplica a mesma regra de cobertura de head (`head:`/`range` + drift da
+   allowlist) contra o head deste PR;
+4. achou → `PASS` (`parecer APROVADO localizado — <irmão>:docs/reviews/...`);
+   não achou → `REPORT` (report) ou `FAIL` (enforce), listando os candidatos e o
+   motivo de cada descarte (`sem cross_repo`, `cross_repo=... ≠ ...`, `head ... ≠
+   head do PR`, `sem docs/reviews na main`);
+5. **falha de rede/API nunca reprova**: vira `⚠️ Inconclusivo — busca cross-repo
+   indisponível` com warning e `RESULT: REPORT` (exit 0), mesmo em `enforce`.
+   Um irmão sem `docs/reviews/` (404) não é falha de API (é lista vazia).
+
+Leitura: `GITHUB_TOKEN` (quando presente no ambiente) com **fallback anônimo** —
+o token do Actions só enxerga o repositório do workflow e num irmão responde
+404/403, então o script repete a leitura sem token (os irmãos são públicos); só o
+404 anônimo significa “sem `docs/reviews`”. Sem dependência nova (`fetch` do Node
+24). `--api-base` / `GATE2_API_BASE` permite apontar para um mock em teste local.
+
+Limite mantido: enquanto o check não virar blocking (D1, `GATE2_MODE=enforce` +
+`required_status_checks`), PRs sem parecer cross-repo seguem podendo usar o rótulo
+`gate2-exempt`; o check apenas reporta.
 
 ## Modos
 
@@ -85,4 +129,9 @@ Tornar bloqueante exige **duas** mudanças, ambas com OK explícito do PO:
 # rodar o check localmente (ex.: depurar um PR)
 node scripts/check-gate2-review.mjs --repo estudemarxismo/schemas --pr <N> \
   --base <base-sha> --head <head-sha> --author opedropontes --mode report
+
+# com busca cross-repo nos irmãos (D2)
+node scripts/check-gate2-review.mjs --repo estudemarxismo/schemas --pr <N> \
+  --base <base-sha> --head <head-sha> --author opedropontes --mode report \
+  --siblings estudemarxismo/cms,estudemarxismo/site
 ```
