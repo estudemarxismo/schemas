@@ -73,7 +73,7 @@ head: <sha-completo-do-head-do-PR-no-schemas>
 ### Comportamento implementado no check
 
 Com `GATE2_SIBLINGS=estudemarxismo/cms,estudemarxismo/site` (definido no
-workflow, `GATE2_MODE=report`), depois de esgotada a busca local:
+workflow, `GATE2_MODE=enforce`), depois de esgotada a busca local:
 
 1. lista `docs/reviews/*-review.md` da `main` de cada irmão via GitHub API
    (`contents`, `ref=main`);
@@ -94,22 +94,24 @@ o token do Actions só enxerga o repositório do workflow e num irmão responde
 404 anônimo significa “sem `docs/reviews`”. Sem dependência nova (`fetch` do Node
 24). `--api-base` / `GATE2_API_BASE` permite apontar para um mock em teste local.
 
-Limite mantido: enquanto o check não virar blocking (D1, `GATE2_MODE=enforce` +
-`required_status_checks`), PRs sem parecer cross-repo seguem podendo usar o rótulo
-`gate2-exempt`; o check apenas reporta.
+Desde 26/12/2026 (D1) o check é blocking (`GATE2_MODE=enforce` +
+`required_status_checks`): PR sem parecer local **nem** cross-repo reprova. A
+isenção segue sendo o rótulo `gate2-exempt` — caminho previsto, entre outros, para
+PRs que mexem em `.github/**` e por isso não têm parecer cobrindo o head.
 
 ## Modos
 
 | `GATE2_MODE` | Comportamento | Bloqueia merge? |
 | :--- | :--- | :--- |
-| `report` (**default**) | nunca falha o job; emite `::warning` + step summary | não |
-| `enforce` | `exit 1` quando falta o parecer | só se o check estiver em `required_status_checks` |
+| `report` | nunca falha o job; emite `::warning` + step summary | não |
+| `enforce` (**default**) | `exit 1` quando falta o parecer | sim — o check está em `required_status_checks` |
 
-Tornar bloqueante exige **duas** mudanças, ambas com OK explícito do PO:
+O check nasceu em **report-only** e virou **bloqueante** em 26/12/2026 (decisão
+D1 do PO). As duas mudanças exigidas foram aplicadas:
 
-1. `GATE2_MODE: enforce` no workflow;
+1. `GATE2_MODE: enforce` no workflow (este PR);
 2. `GATE 2 — parecer @sec` em `required_status_checks` do ruleset `protege-main`
-   (`30040968`).
+   (`30040968`), aplicado pelo `@maestro`.
 
 ## Limites conhecidos
 
