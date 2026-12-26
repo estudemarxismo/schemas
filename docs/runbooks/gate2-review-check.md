@@ -35,7 +35,9 @@ O parecer é procurado **exclusivamente no ref alvo** (`GATE2_TARGET_REF`, por
 padrão `origin/main`) — nunca no diff do próprio PR: um `docs/reviews/*-review.md`
 que exista **só no diff do PR** é **ignorado** (anti-forja; cards
 `t_e3f23a2e`/`t_3625ab93`). A lista vem de `git ls-tree <ref alvo> docs/reviews` e
-o conteúdo de `git show <ref alvo>:<path>`; a árvore do PR nunca é consultada. Se
+o conteúdo de `git show <ref alvo>:<path>`; a árvore do PR nunca é consultada (não
+há fallback para o disco/cwd — se o `git show` do ref alvo falhar, o candidato é
+descartado). Se
 não houver parecer local e `GATE2_SIBLINGS` estiver definido, o check tenta os
 repositórios irmãos (modo cross-repo, abaixo) — os irmãos são lidos via GitHub API,
 nunca da árvore do PR.
