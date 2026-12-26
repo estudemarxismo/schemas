@@ -235,10 +235,6 @@ D1 do PO). As duas mudanças exigidas foram aplicadas:
   uma alteração deste arquivo só entra em vigor **depois do merge**: durante o PR
   que a altera, ainda roda a definição antiga da `main`. Alteração do gatilho/passo
   tem de ser validada em branch de prova ou depois do merge.
-- **Auto-parecer no diff do PR.** O script aceita `docs/reviews/*-review.md` do
-  diff do próprio PR (`listReviewDocs().inPr` + `readDoc(preferHead)`): um PR de
-  código pode incluir o próprio parecer e satisfazer o check. Dívida registrada
-  no site (card `t_e3f23a2e`, `[MÉDIO]`); vale igualmente para este repositório.
 - **Bypass.** O ruleset `protege-main` lista `OrganizationAdmin` com
   `bypass_mode: always`. Um admin pode mesclar por cima de qualquer ruleset —
   inclusive deste check. Nenhum ruleset constrange o próprio admin; o que este
