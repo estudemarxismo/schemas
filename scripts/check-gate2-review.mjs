@@ -11,6 +11,12 @@
 //   - `verdict: APROVADO`;
 //   - o parecer vive na base (entra por PR docs-only ANTES do PR de código).
 //
+// Anti-forja (P1 do parecer `gate2-base-ref`): o parecer é lido EXCLUSIVAMENTE do
+// ref alvo (`GATE2_TARGET_REF`, ex.: `origin/main`) — nunca da árvore do PR. Um
+// PR que inclua `docs/reviews/<x>-review.md` forjado no seu próprio diff (com
+// `verdict: APROVADO`, `pr: "#N"` e `head:` de um commit anterior) NÃO conta como
+// parecer: o gate só enxerga os pareceres que já estão na base, como a allowlist.
+//
 // Modo CROSS-REPO (decisão D2 do PO, 26/12): este repositório (`schemas`) não
 // hospeda `docs/reviews/` — o parecer das mudanças de contrato vive em `cms`/`site`.
 // Quando a busca local não acha parecer, o check procura nos repositórios irmãos
@@ -162,18 +168,14 @@ const crossRepoMatches = (token) => {
 };
 
 function listReviewDocs() {
-  const fromTarget = (tryGit(['ls-tree', '-r', '--name-only', TARGET_REF, '--', 'docs/reviews']) || '')
+  return (tryGit(['ls-tree', '-r', '--name-only', TARGET_REF, '--', 'docs/reviews']) || '')
     .split(/\r?\n/).filter((f) => f.endsWith('-review.md'));
-  const inPr = (tryGit(['diff', '--name-only', `${BASE_SHA}...${HEAD_SHA}`]) || '')
-    .split(/\r?\n/).filter((f) => /^docs\/reviews\/.*-review\.md$/.test(f));
-  return { fromTarget, inPr };
 }
 
-function readDoc(path, preferHead) {
-  if (preferHead) {
-    const t = tryGit(['show', `${HEAD_SHA}:${path}`]);
-    if (t) return t;
-  }
+function readDoc(path) {
+  // Lê sempre do ref alvo (`GATE2_TARGET_REF:path`). O fallback para o disco só
+  // vale em execução local fora de um repositório git; em CI o `git show` do ref
+  // alvo resolve e a árvore do PR (cwd) nunca é consultada.
   return tryGit(['show', `${TARGET_REF}:${path}`]) ?? (existsSync(path) ? readFileSync(path, 'utf8') : null);
 }
 
@@ -320,12 +322,11 @@ async function main() {
     out.exempt = 'diff vazio';
   }
 
-  const docs = listReviewDocs();
-  const all = [...new Set([...docs.inPr, ...docs.fromTarget])];
+  const all = listReviewDocs();
 
   if (!out.exempt && !out.problems.length) {
     for (const path of all) {
-      const text = readDoc(path, docs.inPr.includes(path));
+      const text = readDoc(path);
       const fm = parseFrontMatter(text || '');
       if (!fm) { out.candidates.push({ path, skip: 'sem frontmatter' }); continue; }
       if (String(fm.verdict || '').trim().toUpperCase() !== 'APROVADO') {
@@ -390,7 +391,7 @@ function render(out, allow) {
     lines.push('');
     const cands = out.candidates.concat(out.crossRepo ? out.crossRepo.candidates : []);
     if (!cands.length) {
-      lines.push(`- _(nenhum arquivo \`docs/reviews/*-review.md\` visível em \`${TARGET_REF}\`, no diff do PR, ou nos irmãos)_`);
+      lines.push(`- _(nenhum arquivo \`docs/reviews/*-review.md\` visível em \`${TARGET_REF}\`, ou nos irmãos)_`);
     }
     for (const c of cands) lines.push(`- \`${c.path}\` — ${c.skip}`);
     for (const p of out.problems) lines.push(`- ⚠️ ${p}`);
