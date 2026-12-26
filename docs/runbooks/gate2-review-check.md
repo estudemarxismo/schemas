@@ -31,9 +31,16 @@ Fonte: `scripts/check-gate2-review.mjs` (sem dependências, roda em ~1 s).
      head cujo *drift* (commits entre o review e o head) toque só a allowlist.
      Push que mude **código** depois do review invalida o parecer — nova rodada.
 
-O parecer é procurado **na `main`** e também no diff do próprio PR. Se não houver
-parecer local e `GATE2_SIBLINGS` estiver definido, o check tenta os repositórios
-irmãos (modo cross-repo, abaixo).
+O parecer é procurado **exclusivamente no ref alvo** (`GATE2_TARGET_REF`, por
+padrão `origin/main`) — nunca no diff do próprio PR: um `docs/reviews/*-review.md`
+que exista **só no diff do PR** é **ignorado** (anti-forja; cards
+`t_e3f23a2e`/`t_3625ab93`). A lista vem de `git ls-tree <ref alvo> docs/reviews` e
+o conteúdo de `git show <ref alvo>:<path>`; a árvore do PR nunca é consultada (não
+há fallback para o disco/cwd — se o `git show` do ref alvo falhar, o candidato é
+descartado). Se
+não houver parecer local e `GATE2_SIBLINGS` estiver definido, o check tenta os
+repositórios irmãos (modo cross-repo, abaixo) — os irmãos são lidos via GitHub API,
+nunca da árvore do PR.
 
 ## Anti-forja — de onde o gate roda
 
