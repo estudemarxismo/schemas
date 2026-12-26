@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -200,9 +200,12 @@ describe('GATE 2 — parecer forjado no diff do próprio PR (anti-forja P1)', ()
     setTarget(repo, base);
 
     // O PR reescreve o parecer para APROVADO no próprio diff, cobrindo o head do
-    // código. O script anterior (`listReviewDocs` via docs.inPr + `readDoc` lendo
-    // HEAD_SHA) casava a versão reescrita e saía 0; o atual lê a lista e o
-    // conteúdo só do ref alvo (REPROVADO) ⇒ exit 1.
+    // código. "O script anterior" aqui é o da BASE do PR (`46530b9`), não o do
+    // commit que removeu o fallback: naquele script (`listReviewDocs` via
+    // docs.inPr + `readDoc` lendo HEAD_SHA) a versão reescrita casava e saía 0;
+    // o script corrigido em `d58c3e9` lê a lista e o conteúdo só do ref alvo
+    // (REPROVADO) ⇒ exit 1. O caso é RED contra `46530b9` e GREEN desde
+    // `d58c3e9` (este commit só trava o comportamento).
     write(repo, 'src/evil3.ts', 'export const evil3 = true;\n');
     const codeHead = commit(repo, 'feat: código (#24)');
     write(repo, 'docs/reviews/rewrite-review.md', reviewDoc(codeHead, `${base}..${codeHead}`));
@@ -213,5 +216,67 @@ describe('GATE 2 — parecer forjado no diff do próprio PR (anti-forja P1)', ()
     expect(r.out).toContain('Sem parecer');
     // O candidato visível é a versão da BASE (REPROVADO), não a reescrita.
     expect(r.out).toContain('verdict=REPROVADO');
+  });
+});
+
+// S1 do parecer da rodada 2 (`gate2-base-ref`): o check deixou de cair para o
+// DISCO (cwd = árvore do PR) quando o `git show` do ref alvo falha —
+// `loadAllowlist` e `readDoc` passaram a ler exclusivamente do ref alvo. Estes
+// dois casos são a regressão automatizada dessa remoção: com o fallback de disco
+// restaurado eles ficam RED; no script do head, GREEN. (Sem eles, restaurar o
+// fallback não deixava a suíte vermelha — só sondas manuais provavam a diferença.)
+describe('GATE 2 — sem fallback para o disco (S1/S5 do parecer rodada 2)', () => {
+  it('não usa a allowlist da árvore do PR quando o ref alvo não tem `docs/release-paths.txt`', () => {
+    const repo = newRepo();
+    const base = commit(repo, 'chore: base', { empty: true });
+    // O ref alvo (main) NÃO tem allowlist.
+    setTarget(repo, base);
+
+    // A árvore do PR (cwd) traz uma allowlist permissiva (`**`) junto com código.
+    // Com o fallback de disco, `loadAllowlist` lia ESTE arquivo, todo o diff
+    // virava "docs-only" e o check saía 0 (isento) — a allowlist do PR se
+    // auto-autorizava. Sem fallback, vale a default (`docs/**`, `CHANGELOG.md`),
+    // `src/x.ts` deixa de ser isento e o check sai 1.
+    write(repo, 'docs/release-paths.txt', '**\n');
+    write(repo, 'src/x.ts', 'export const x = 1;\n');
+    const head = commit(repo, 'feat: código + allowlist local (#25)');
+
+    const r = runCheck(repo, { base, head });
+    expect(r.code).toBe(1);
+    expect(r.out).not.toContain('Isento');
+    // A allowlist reportada é a default, não a do cwd do PR.
+    expect(r.out).toContain('ausente no ref alvo');
+    expect(r.out).toContain('Sem parecer');
+  });
+
+  it('não lê o parecer do disco quando o blob do ref alvo não resolve no `git show`', () => {
+    const repo = newRepo();
+    const root = commit(repo, 'chore: base vazia', { empty: true });
+
+    // Linha do PR: código + parecer APROVADO reescrito no próprio diff.
+    write(repo, 'src/ok.ts', 'export const ok = true;\n');
+    const codeHead = commit(repo, 'feat: código (#25)');
+    write(repo, 'docs/reviews/rewrite-review.md', reviewDoc(codeHead, `${root}..${codeHead}`, '#25'));
+    const head = commit(repo, 'docs(review): parecer APROVADO no diff (#25)');
+
+    // Linha da main: parecer REPROVADO irmão do galho do PR (drift docs-only).
+    git(repo, ['checkout', '-q', root]);
+    write(repo, 'docs/reviews/rewrite-review.md', reprovadoDoc(codeHead, '#25'));
+    const target = commit(repo, 'docs(review): parecer REPROVADO (#25)');
+    setTarget(repo, target);
+
+    // Volta o cwd para a árvore do PR (onde vive o parecer APROVADO do diff) e
+    // apaga o loose object do blob do ref alvo: `ls-tree <ref alvo>` continua
+    // listando o caminho, mas `git show <ref alvo>:<path>` falha. Com o fallback
+    // de disco, `readDoc` lia o arquivo do cwd (APROVADO) e o check saía 0; sem
+    // fallback devolve `null`, o candidato é descartado e o check sai 1.
+    git(repo, ['checkout', '-q', head]);
+    const blob = git(repo, ['rev-parse', `${target}:docs/reviews/rewrite-review.md`]);
+    unlinkSync(path.join(repo, '.git', 'objects', blob.slice(0, 2), blob.slice(2)));
+
+    const r = runCheck(repo, { base: target, head, pr: '25' });
+    expect(r.code).toBe(1);
+    expect(r.out).not.toContain('Parecer APROVADO localizado');
+    expect(r.out).toContain('`docs/reviews/rewrite-review.md` — sem frontmatter');
   });
 });
